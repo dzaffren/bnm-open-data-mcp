@@ -1,6 +1,6 @@
 # BNMOpenDataMCP
 
-**Status:** Active · **Updated:** 2026-11-30 by /ship registry-listing
+**Status:** Active · **Updated:** 2026-11-30 by /ship filter-rows
 
 An MCP server for Bank Negara Malaysia open data (data.bnm.gov.my).
 It lets an LLM client read BNM statistics.
@@ -30,6 +30,7 @@ It lets an LLM client read BNM statistics.
 | read-dataset | Shipped | An LLM client reads the latest rows of any data.bnm.gov.my dataset by its slug, with the source attached. |
 | find-dataset | Shipped | An LLM finds the right data.bnm.gov.my dataset from the words in a plain question, then reads it with `read_dataset`. |
 | registry-listing | Shipped | Each release lists the server in the official MCP Registry as "BNM Open Data (unofficial)", and a check confirms it installs and answers. |
+| filter-rows | Shipped | `read_dataset` takes a date range and column filters, so the LLM reads only the rows a question needs. |
 
 ## More
 

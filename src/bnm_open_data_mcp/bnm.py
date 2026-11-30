@@ -1,13 +1,16 @@
 """Read datasets from data.bnm.gov.my."""
 
 import asyncio
+import calendar
 import datetime
+import functools
 import html
 import io
 import math
 import re
 
 import httpx2
+import pyarrow as pa
 import pyarrow.compute as pc
 import pyarrow.parquet as pq
 
@@ -43,6 +46,10 @@ class SiteDown(BnmError):
         super().__init__("data.bnm.gov.my did not answer.")
 
 
+class BadInput(BnmError):
+    """A date or a filter the read can't use."""
+
+
 def check_slug(slug: str) -> None:
     if not _SLUG.fullmatch(slug):
         raise DatasetNotFound(slug)
@@ -62,8 +69,36 @@ def dataset_url(slug: str) -> str:
     return f"{BASE_URL}/data-catalogue/{slug}"
 
 
-async def read_dataset(slug: str, limit: int = DEFAULT_LIMIT) -> dict:
+_PERIOD = re.compile(r"^(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?$")
+
+
+def parse_period(text: str, side: str) -> datetime.date:
+    error = BadInput(f"{side}_date must be YYYY, YYYY-MM or YYYY-MM-DD.")
+    found = _PERIOD.match(text)
+    if not found:
+        raise error
+    year, month, day = (int(part) if part else None for part in found.groups())
+    try:
+        if side == "start":
+            return datetime.date(year, 1 if month is None else month, 1 if day is None else day)
+        month = 12 if month is None else month
+        return datetime.date(year, month, calendar.monthrange(year, month)[1] if day is None else day)
+    except ValueError as e:
+        raise error from e
+
+
+async def read_dataset(
+    slug: str,
+    limit: int = DEFAULT_LIMIT,
+    start_date: str | None = None,
+    end_date: str | None = None,
+    filters: dict | None = None,
+) -> dict:
     check_slug(slug)
+    start = parse_period(start_date, "start") if start_date else None
+    end = parse_period(end_date, "end") if end_date else None
+    if start and end and start > end:
+        raise BadInput(f"start_date {start_date} is after end_date {end_date}.")
     async with client() as http:
         responses = await asyncio.gather(
             get(http, f"/data-catalogue/{slug}"),
@@ -78,12 +113,30 @@ async def read_dataset(slug: str, limit: int = DEFAULT_LIMIT) -> dict:
         raise DatasetNotFound(slug)
 
     parquet = pq.ParquetFile(io.BytesIO(file.content))
+    names = parquet.schema_arrow.names
+    if (start or end) and "date" not in names:
+        raise BadInput(f"{slug} has no date column, so it can't be filtered by date.")
+    for name in filters or {}:
+        if name not in names:
+            raise BadInput(f"{slug} has no column named {name}. Its columns are {', '.join(names)}.")
     total = parquet.metadata.num_rows
-    table = _newest(parquet, min(limit, MAX_LIMIT))
+    narrowed = bool(start or end or filters)
+    if narrowed:
+        table, matched, why = select_rows(parquet, min(limit, MAX_LIMIT), start, end, filters or {})
+    else:
+        table, matched, why = _newest(parquet, min(limit, MAX_LIMIT)), total, []
     columns = table.column_names
     rows = [list(row) for row in zip(*(map(_cell, table.column(c).to_pylist()) for c in columns))]
-    truncated = total > len(rows)
-    note = f"Showing the newest {len(rows):,} of {total:,} rows." if truncated else f"Showing all {total:,} rows."
+    truncated = matched > len(rows)
+    if why:
+        note = " ".join(why)
+    elif narrowed:
+        shown = f"the newest {len(rows):,}" if truncated else f"all {matched:,}"
+        note = f"{matched:,} rows match the filters. Showing {shown}."
+    elif truncated:
+        note = f"Showing the newest {len(rows):,} of {total:,} rows."
+    else:
+        note = f"Showing all {total:,} rows."
     if limit > MAX_LIMIT:
         note = f"Asked for {limit:,} rows; the cap is {MAX_LIMIT:,}. {note}"
     latest = "not dated"
@@ -97,7 +150,7 @@ async def read_dataset(slug: str, limit: int = DEFAULT_LIMIT) -> dict:
                 f" that starts on {newest.day} {newest:%B} {newest.year}."
             )
 
-    return {
+    result = {
         "dataset": {
             "slug": slug,
             "name": html.unescape(_TITLE.search(page.text).group(1).split(" | ")[0]),
@@ -106,14 +159,73 @@ async def read_dataset(slug: str, limit: int = DEFAULT_LIMIT) -> dict:
         },
         "latest_data_date": latest,
         "total_rows": total,
+        "matched_rows": matched,
         "returned_rows": len(rows),
         "truncated": truncated,
+        "range": {"start": start and start.isoformat(), "end": end and end.isoformat()},
+    }
+    if filters:
+        result["filters"] = filters
+    return result | {
         "note": note,
         "columns": columns,
         "rows": rows,
         "source": SOURCE,
         "terms_url": TERMS_URL,
     }
+
+
+def select_rows(parquet: pq.ParquetFile, limit: int, start, end, filters: dict):
+    found = parquet.read(columns=list(dict.fromkeys((["date"] if start or end else []) + list(filters))))
+    masks, why = [], []
+    for name, wanted in filters.items():
+        values = wanted if isinstance(wanted, list) else [wanted]
+        mask = _matching(found.column(name), values)
+        if not pc.any(mask).as_py():
+            why.append(_miss_note(name, values, found.column(name)))
+        masks.append(mask)
+    if start or end:
+        dates = found.column("date")
+        in_range = pc.and_(
+            pc.greater_equal(dates, start or datetime.date.min), pc.less_equal(dates, end or datetime.date.max)
+        )
+        if not pc.any(in_range).as_py():
+            span = f"from {start} to {end}" if start and end else f"from {start} on" if start else f"up to {end}"
+            why.append(f"No rows {span}. The dataset runs from {pc.min(dates).as_py()} to {pc.max(dates).as_py()}.")
+        masks.append(in_range)
+    matches = pc.indices_nonzero(functools.reduce(pc.and_, masks)).to_pylist()
+    taken = matches[max(len(matches) - limit, 0) :]
+    if not taken:
+        return parquet.schema_arrow.empty_table(), len(matches), why
+    groups, offset, first_offset = [], 0, None
+    for i in range(parquet.num_row_groups):
+        size = parquet.metadata.row_group(i).num_rows
+        if offset + size > taken[0] and offset <= taken[-1]:
+            groups.append(i)
+            first_offset = offset if first_offset is None else first_offset
+        offset += size
+    table = parquet.read_row_groups(groups)
+    return table.take([i - first_offset for i in taken]), len(matches), why
+
+
+def _matching(column, values: list):
+    if pa.types.is_string(column.type) or pa.types.is_large_string(column.type):
+        return pc.is_in(pc.utf8_lower(column), value_set=pa.array([str(value).lower() for value in values], column.type))
+    wanted = []
+    for value in values:
+        try:
+            wanted.append(pa.array([value]).cast(column.type))
+        except (pa.ArrowException, OverflowError):
+            pass
+    return pc.is_in(column, value_set=pa.concat_arrays(wanted) if wanted else pa.array([], column.type))
+
+
+def _miss_note(name: str, values: list, column) -> str:
+    held = [str(_cell(value)) for value in pc.drop_null(pc.unique(column)).to_pylist()]
+    note = f"No row has {name} {' or '.join(map(str, values))}."
+    if len(held) <= 50:
+        return f"{note} {name} has these values: {', '.join(held)}."
+    return f"{note} {name} has {len(held):,} values. Read without this filter to see some."
 
 
 def _newest(parquet: pq.ParquetFile, limit: int):

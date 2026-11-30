@@ -23,6 +23,7 @@ It lets an LLM client read BNM statistics.
 - An LLM client reads the latest rows of any data.bnm.gov.my dataset by its slug, with the source attached.
 - An LLM finds the right data.bnm.gov.my dataset from the words in a plain question, then reads it with `read_dataset`.
 - Each release lists the server in the official MCP Registry as "BNM Open Data (unofficial)", and a check confirms it installs and answers.
+- `read_dataset` takes a date range and column filters, so the LLM reads only the rows a question needs.
 
 ## Docs
 
@@ -44,7 +45,7 @@ No API key is needed. The first start downloads about 50 MB, mostly `pyarrow`. O
 ## Tools
 
 - `find_dataset`: datasets that match your words, such as `international reserves`, with each slug, title, frequency and dates. With no words, it lists the 35 catalogue sections.
-- `read_dataset`: the newest rows of one dataset by its slug, such as `fx_turnover_daily`, with its name, URL and latest data date.
+- `read_dataset`: the newest rows of one dataset by its slug, such as `fx_turnover_daily`, with its name, URL and latest data date. Give `start_date` and `end_date` (`YYYY`, `YYYY-MM` or `YYYY-MM-DD`) and `filters`, such as `{"weight": "one_oz"}`, to read only the rows you need.
 
 ## Source
 

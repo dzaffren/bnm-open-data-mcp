@@ -31,26 +31,43 @@ def _error(error: bnm.BnmError) -> CallToolResult:
 
 @mcp.tool(
     description=(
-        "Read the newest rows of one Bank Negara Malaysia dataset from data.bnm.gov.my. Give its slug, the last "
-        "part of its data catalogue URL, such as fx_turnover_daily. Returns up to 1,000 rows, newest last, with "
-        "the dataset name, URL, latest data date and total row count. When you use these figures, say "
-        '"Source: Bank Negara Malaysia".'
+        "Read rows of one Bank Negara Malaysia dataset from data.bnm.gov.my. Give its slug, such as "
+        "kijang_emas_daily. To narrow the rows, give start_date and end_date as YYYY, YYYY-MM or YYYY-MM-DD, and "
+        'filters as column names and values, such as {"weight": "one_oz"}. Returns up to 1,000 of the newest '
+        "matching rows, newest last, with the dataset name, URL, latest data date and counts. When you use these "
+        'figures, say "Source: Bank Negara Malaysia".'
     ),
     annotations=READ_ONLY,
 )
 async def read_dataset(
     slug: Annotated[str, Field(description="The dataset slug, such as fx_turnover_daily.")],
-    limit: Annotated[int, Field(ge=1, description="How many of the newest rows to return. Over 1,000 becomes 1,000.")] = (
-        bnm.DEFAULT_LIMIT
-    ),
+    limit: Annotated[
+        int, Field(ge=1, description="How many of the newest matching rows to return. Over 1,000 becomes 1,000.")
+    ] = bnm.DEFAULT_LIMIT,
+    start_date: Annotated[
+        str | None, Field(description="The first date to read, inclusive: YYYY, YYYY-MM or YYYY-MM-DD.")
+    ] = None,
+    end_date: Annotated[
+        str | None, Field(description="The last date to read, inclusive: YYYY, YYYY-MM or YYYY-MM-DD.")
+    ] = None,
+    filters: Annotated[
+        dict[str, str | int | float | list[str | int | float]] | None,
+        Field(
+            description=(
+                "Column names and the values to keep. A list keeps any of its values. Every column must match. "
+                "Text matches without regard to case."
+            )
+        ),
+    ] = None,
 ) -> Result:
     start = time.monotonic()
     try:
-        result = await bnm.read_dataset(slug, limit)
+        result = await bnm.read_dataset(slug, limit, start_date, end_date, filters)
     except bnm.BnmError as e:
         return _error(e)
     print(
-        f"read_dataset slug={slug} rows={result['returned_rows']} total={result['total_rows']} "
+        f"read_dataset slug={slug} rows={result['returned_rows']} matched={result['matched_rows']} "
+        f"total={result['total_rows']}{' filters=' + ','.join(filters) if filters else ''} "
         f"ms={round((time.monotonic() - start) * 1000)}",
         file=sys.stderr,
     )
