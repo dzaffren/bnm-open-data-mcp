@@ -11,12 +11,12 @@ It lets an LLM client read BNM statistics.
 
 ## Install and run
 
-| Task    | Command                                                     |
-| ------- | ----------------------------------------------------------- |
-| install | `uv sync`                                                   |
-| run     | `uv run bnm-open-data-mcp` (users: `uvx bnm-open-data-mcp`) |
-| test    | `uv run pytest`                                             |
-| lint    | not set up                                                  |
+| Task    | Command                                                                                                                                      |
+| ------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| install | `uv sync`                                                                                                                                    |
+| run     | `uv run bnm-open-data-mcp` (users: `uvx --from https://github.com/dzaffren/bnm-open-data-mcp/archive/refs/heads/main.zip bnm-open-data-mcp`) |
+| test    | `uv run pytest`                                                                                                                              |
+| lint    | not set up                                                                                                                                   |
 
 ## Features
 
@@ -38,10 +38,16 @@ It lets an LLM client read BNM statistics.
 ## Install
 
 ```sh
-claude mcp add bnm-open-data -- uvx bnm-open-data-mcp
+claude mcp add bnm-open-data -- uvx --from https://github.com/dzaffren/bnm-open-data-mcp/archive/refs/heads/main.zip bnm-open-data-mcp
 ```
 
-No API key is needed. The first start downloads about 50 MB, mostly `pyarrow`. On a slow line, install it ahead of time with `uv tool install bnm-open-data-mcp`.
+You need only uv: no API key and no git. The first start downloads about 50 MB, mostly `pyarrow`. On a slow line, install it ahead of time with `uv tool install https://github.com/dzaffren/bnm-open-data-mcp/archive/refs/heads/main.zip`.
+
+To get the newest code from main, run this once. It starts the server, so press Ctrl+C to stop it.
+
+```sh
+uvx --refresh --from https://github.com/dzaffren/bnm-open-data-mcp/archive/refs/heads/main.zip bnm-open-data-mcp
+```
 
 ## Tools
 

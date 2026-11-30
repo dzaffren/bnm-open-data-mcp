@@ -10,7 +10,7 @@ It lets an LLM client read BNM statistics.
 | Task    | Command                                                      |
 | ------- | ------------------------------------------------------------ |
 | install | `uv sync`                                                    |
-| run     | `uv run bnm-open-data-mcp` (users: `uvx bnm-open-data-mcp`) |
+| run     | `uv run bnm-open-data-mcp` (users: `uvx --from https://github.com/dzaffren/bnm-open-data-mcp/archive/refs/heads/main.zip bnm-open-data-mcp`) |
 | test    | `uv run pytest`                                              |
 | lint    | not set up                                                   |
 

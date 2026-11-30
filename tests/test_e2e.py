@@ -1,4 +1,5 @@
 import subprocess
+from pathlib import Path
 
 import pytest
 from mcp import Client
@@ -119,3 +120,17 @@ async def test_zip_install(github_zip):
     assert sorted(t.name for t in tools.tools) == ["explain_dataset", "find_dataset", "read_dataset"]
     assert not result.is_error
     assert result.structured_content["source"] == "Source: Bank Negara Malaysia"
+
+
+GITHUB_ZIP = "https://github.com/dzaffren/bnm-open-data-mcp/archive/refs/heads/main.zip"
+
+
+def test_readme_install_command():
+    readme = (Path(__file__).parent.parent / "README.md").read_text()
+    install = readme.split("## Install\n", 1)[1].split("\n## ", 1)[0]
+
+    assert f"claude mcp add bnm-open-data -- uvx --from {GITHUB_ZIP} bnm-open-data-mcp" in install
+    assert f"uv tool install {GITHUB_ZIP}" in install
+    assert f"uvx --refresh --from {GITHUB_ZIP} bnm-open-data-mcp" in install
+    assert "uvx bnm-open-data-mcp" not in readme
+    assert "uv tool install bnm-open-data-mcp" not in readme
