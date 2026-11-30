@@ -16,7 +16,8 @@ _Updated 2026-11-30 by /spec read-dataset pause 3._
 - Pause 2 is approved. Rows go as column names plus value lists, with the page description (O8, O9, O10).
 - Pause 3 is written: the technical plan, in one part of the build (chunk).
 - Checked all 215 Parquet files: 212 dated files are sorted oldest first, and every row count matches the CSV.
-- 12 open items: 10 resolved, 2 accepted risk, 0 open.
+- 13 open items: 11 resolved, 2 accepted risk, 0 open.
+- Changed by /spec filter-rows on 2026-11-30: a period note for files dated on the 1st (O13), and a 6th scenario.
 - 6 decisions are drafted for `DECISIONS.md`.
 
 **Your call**
@@ -49,7 +50,7 @@ data.bnm.gov.my has 215 datasets, and an LLM client can read none of them. A per
 | Cuts every layer it needs     | yes: MCP tool, fetch from data.bnm.gov.my, PyPI package, CI                            |
 | One e2e test walks it         | yes: start the built package over stdio, call `read_dataset` for `fx_turnover_daily`   |
 | Worth shipping alone          | yes: a person who knows a slug gets sourced rows in Claude, for 215 datasets           |
-| Fits (≤5 scenarios, ≤2 areas) | yes: 5 scenarios, 2 areas (the tool, and packaging with CI)                            |
+| Fits (≤5 scenarios, ≤2 areas) | yes: 6 scenarios, 2 areas. The 6th is one line in the note (O13).                       |
 
 **Path:** full. This is the first slice, and it adds the stack, the package and CI.
 
@@ -103,6 +104,12 @@ Scenario: Read a large dataset that has more rows than the cap
   When the caller reads it with a limit of 5,000
   Then the result has the 1,000 latest rows
   And it says the cap is 1,000, the dataset has 2,468,993 rows, and more rows exist
+
+Scenario: Read a dataset that stores each period as its first day
+  Given external_reserves_monthly stores October 2026 as 2026-10-01
+  When the caller reads external_reserves_monthly
+  Then the latest data date is 2026-10-01
+  And the note says "Each row is dated the first day of its period, so 2026-10-01 is the period that starts on 1 October 2026."
 
 Scenario: Read a dataset with no date column
   Given bond_ratings has 24 rows and no date column
@@ -207,6 +214,7 @@ On 30 November 2026, Nadia asks Claude for the latest daily FX turnover.
 - A date is an ISO string. A number stays a number. An empty cell is `null`.
 - `latest_data_date` is the newest value in the `date` column, or `"not dated"` when there is no `date` column.
 - `truncated` is `true` when `total_rows` is more than `returned_rows`.
+- When each date in the file is the 1st of a month, `note` adds: "Each row is dated the first day of its period, so 2026-10-01 is the period that starts on 1 October 2026." The date in it is the file's `latest_data_date`. 172 of 212 dated datasets get this line.
 - `note` is a plain sentence for the LLM. With a limit of 5,000 on `indicative_yields_contributor_daily`, it says: "Asked for 5,000 rows; the cap is 1,000. Showing the newest 1,000 of 2,468,993 rows."
 
 **Errors** (a tool result with `is_error: true` and one line of text, so the LLM reads it):
@@ -319,6 +327,7 @@ No cache, no retry, no config file and no lint tool. No scenario asks for them.
 | -------- | ---- | ------- | ----- |
 | Read the latest rows of a small dataset | `tests/test_bnm.py::test_small_dataset` | `uv run pytest tests/test_bnm.py -k small` | 2 |
 | Read a large dataset that has more rows than the cap | `tests/test_bnm.py::test_cap` | `uv run pytest tests/test_bnm.py -k cap` | 2 |
+| Read a dataset that stores each period as its first day | `tests/test_bnm.py::test_period_note` | `uv run pytest tests/test_bnm.py -k period` | 2 |
 | Read a dataset with no date column | `tests/test_bnm.py::test_undated` | `uv run pytest tests/test_bnm.py -k undated` | 2 |
 | A read that fails: unknown slug | `tests/test_bnm.py::test_unknown_slug` | `uv run pytest tests/test_bnm.py -k unknown` | — |
 | A read that fails: no answer in 30 s | `tests/test_bnm.py::test_site_down` | `uv run pytest tests/test_bnm.py -k site_down` | — |
@@ -399,6 +408,7 @@ Status: active
 | O10 | A limit below 1, or not a whole number: reject it, or raise it to 1? | question | spec p2 | user | Resolved | Reject it. The schema sets a whole number of at least 1. 2026-11-30 |
 | O11 | Publishing needs a GitHub repo and a PyPI trusted publisher that only the user can set up | flag | spec p3 | user | Accepted risk | /build adds the publish workflow, and the e2e test runs the built wheel. At /ship the user creates both, we tag v0.1.0, and scenario 5 is checked by hand. 2026-11-30 |
 | O12 | On first run, uvx downloads pyarrow (29 to 55 MB). That took 3.8 s here, but a slow line could pass a client's start timeout. | flag | spec p3 | user | Accepted risk | The README gives the size and a command to install it ahead of time. Later starts use the uv cache. 2026-11-30 |
+| O13 | 172 of 212 dated datasets store each month, quarter or year as its first day, so `latest_data_date` shows 2025-01-01 for 2025 annual data. An LLM may read that as "data as of 1 January 2025". | flag | spec filter-rows p1 | user | Resolved | When each date in a file is the 1st of a month, the note says each row is dated the first day of its period. A 6th scenario covers it. 2026-11-30 |
 
 _Never delete this section or its rows. See references/ledger.md._
 
