@@ -1,6 +1,6 @@
 # local-install
 
-**Version:** v1 · **Status:** Refined · **Type:** Enhancement · **Project type:** API
+**Version:** v1 · **Status:** Built · **Type:** Enhancement · **Project type:** API
 
 **Shape doc:** docs/specs/bnm-open-data/shape.md
 **Depends on:** read-dataset
@@ -9,18 +9,19 @@ The README gives one command that installs the server from the GitHub zip of mai
 
 ## Brief
 
-_Updated 2026-11-30 by /spec local-install pause 1 and 3 (light path)._
+_Updated 2026-11-30 by /build local-install._
 
 **Where we are**
 
-- The short route (light path): a copy change to the install line and one test, with no new interface, data or dependency.
-- 2 scenarios, 2 drafted decisions. 5 questions answered, 0 open.
+- Built in one part (chunk): 2 tests added, 74 fast tests pass.
+- The e2e test `test_zip_install` passes: a zip of HEAD installs with `uvx --from`, lists the 3 tools and reads `external_reserves_monthly`.
+- The README and `OVERVIEW.md` give the GitHub zip command, with a `--refresh` line. No flag: the short route (light path).
 
 **Your call**
 
-- None. Running `/build local-install` approves the plan.
+- None. No choice was made without you.
 
-**Next:** `/build local-install`
+**Next:** `/review local-install`
 
 ## Goal
 
