@@ -1,6 +1,9 @@
+from pathlib import Path
+
+import httpx2
 import pytest
 
-from bnm_open_data_mcp import catalogue
+from bnm_open_data_mcp import bnm, catalogue
 
 pytestmark = pytest.mark.anyio
 
@@ -106,3 +109,37 @@ async def test_only_spaces_lists_sections():
 
     assert result["query"] == "   "
     assert len(result["sections"]) >= 35
+
+
+def _mock(monkeypatch, handler):
+    calls = []
+
+    def record(request):
+        calls.append(request.url.path)
+        return handler(request)
+
+    monkeypatch.setattr(
+        bnm, "client", lambda: httpx2.AsyncClient(base_url=bnm.BASE_URL, transport=httpx2.MockTransport(record))
+    )
+    return calls
+
+
+async def test_site_down(monkeypatch):
+    def time_out(request):
+        raise httpx2.ReadTimeout("no answer", request=request)
+
+    calls = _mock(monkeypatch, time_out)
+
+    with pytest.raises(bnm.SiteDown, match=r"^data\.bnm\.gov\.my did not answer\.$"):
+        await catalogue.find("international reserves")
+    assert calls == ["/data-catalogue"]
+
+
+async def test_no_rows(monkeypatch):
+    page = (Path(__file__).parent / "fixtures" / "catalogue_no_rows.html").read_text()
+    calls = _mock(monkeypatch, lambda request: httpx2.Response(200, text=page))
+
+    with pytest.raises(catalogue.CatalogueUnreadable, match=r"^Could not read the data\.bnm\.gov\.my catalogue\.$"):
+        await catalogue.find("international reserves")
+    assert calls == ["/data-catalogue"]
+    assert issubclass(catalogue.CatalogueUnreadable, bnm.BnmError)

@@ -12,6 +12,11 @@ MAX_LIMIT = 50
 _WORD = re.compile(r"[^\W_]+")
 
 
+class CatalogueUnreadable(bnm.BnmError):
+    def __init__(self):
+        super().__init__("Could not read the data.bnm.gov.my catalogue.")
+
+
 class _Rows(HTMLParser):
     def __init__(self):
         super().__init__()
@@ -28,6 +33,8 @@ async def load() -> list[dict]:
         response = await bnm.get(http, "/data-catalogue")
     parser = _Rows()
     parser.feed(response.text)
+    if not parser.rows:
+        raise CatalogueUnreadable()
     return parser.rows
 
 
