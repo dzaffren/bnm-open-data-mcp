@@ -145,6 +145,12 @@ def test_parse_period(text, side, day):
     assert bnm.parse_period(text, side) == day
 
 
+@pytest.mark.parametrize("text", ["2026-13", "2026-02-30", "2026-1", "November 2026", ""])
+def test_parse_period_rejects(text):
+    with pytest.raises(bnm.BadInput, match=r"^end_date must be YYYY, YYYY-MM or YYYY-MM-DD\.$"):
+        bnm.parse_period(text, "end")
+
+
 async def test_range_over_cap():
     result = await bnm.read_dataset("indicative_yields_contributor_daily", limit=1000, start_date="2026")
 
@@ -191,3 +197,26 @@ async def test_empty_range():
     assert result["note"] == (
         f"No rows from 2030-01-01 to 2030-12-31. The dataset runs from 2001-07-23 to {result['latest_data_date']}."
     )
+
+
+@pytest.mark.parametrize(
+    "slug, inputs, message",
+    [
+        ("bond_ratings", {"start_date": "2024"}, "bond_ratings has no date column, so it can't be filtered by date."),
+        (
+            "kijang_emas_daily",
+            {"filters": {"metal": "gold"}},
+            "kijang_emas_daily has no column named metal. Its columns are date, weight, selling, buying.",
+        ),
+        ("kijang_emas_daily", {"start_date": "2026-13"}, "start_date must be YYYY, YYYY-MM or YYYY-MM-DD."),
+        (
+            "kijang_emas_daily",
+            {"start_date": "2026-10", "end_date": "2026-01"},
+            "start_date 2026-10 is after end_date 2026-01.",
+        ),
+    ],
+)
+async def test_bad_filters(slug, inputs, message):
+    with pytest.raises(bnm.BadInput) as error:
+        await bnm.read_dataset(slug, **inputs)
+    assert str(error.value) == message

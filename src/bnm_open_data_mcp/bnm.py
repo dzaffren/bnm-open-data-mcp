@@ -46,6 +46,10 @@ class SiteDown(BnmError):
         super().__init__("data.bnm.gov.my did not answer.")
 
 
+class BadInput(BnmError):
+    """A date or a filter the read can't use."""
+
+
 def check_slug(slug: str) -> None:
     if not _SLUG.fullmatch(slug):
         raise DatasetNotFound(slug)
@@ -69,11 +73,18 @@ _PERIOD = re.compile(r"^(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?$")
 
 
 def parse_period(text: str, side: str) -> datetime.date:
-    year, month, day = (int(part) if part else None for part in _PERIOD.match(text).groups())
-    if side == "start":
-        return datetime.date(year, month or 1, day or 1)
-    month = month or 12
-    return datetime.date(year, month, day or calendar.monthrange(year, month)[1])
+    error = BadInput(f"{side}_date must be YYYY, YYYY-MM or YYYY-MM-DD.")
+    found = _PERIOD.match(text)
+    if not found:
+        raise error
+    year, month, day = (int(part) if part else None for part in found.groups())
+    try:
+        if side == "start":
+            return datetime.date(year, month or 1, day or 1)
+        month = month or 12
+        return datetime.date(year, month, day or calendar.monthrange(year, month)[1])
+    except ValueError as e:
+        raise error from e
 
 
 async def read_dataset(
@@ -86,6 +97,8 @@ async def read_dataset(
     check_slug(slug)
     start = parse_period(start_date, "start") if start_date else None
     end = parse_period(end_date, "end") if end_date else None
+    if start and end and start > end:
+        raise BadInput(f"start_date {start_date} is after end_date {end_date}.")
     async with client() as http:
         responses = await asyncio.gather(
             get(http, f"/data-catalogue/{slug}"),
@@ -100,6 +113,12 @@ async def read_dataset(
         raise DatasetNotFound(slug)
 
     parquet = pq.ParquetFile(io.BytesIO(file.content))
+    names = parquet.schema_arrow.names
+    if (start or end) and "date" not in names:
+        raise BadInput(f"{slug} has no date column, so it can't be filtered by date.")
+    for name in filters or {}:
+        if name not in names:
+            raise BadInput(f"{slug} has no column named {name}. Its columns are {', '.join(names)}.")
     total = parquet.metadata.num_rows
     narrowed = bool(start or end or filters)
     if narrowed:
