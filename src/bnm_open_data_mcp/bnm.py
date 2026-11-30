@@ -215,7 +215,7 @@ def _matching(column, values: list):
     for value in values:
         try:
             wanted.append(pa.array([value]).cast(column.type))
-        except pa.ArrowException:
+        except (pa.ArrowException, OverflowError):
             pass
     return pc.is_in(column, value_set=pa.concat_arrays(wanted) if wanted else pa.array([], column.type))
 

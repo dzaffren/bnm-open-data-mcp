@@ -228,3 +228,10 @@ async def test_empty_list_filter_matches_nothing():
 
     assert result["matched_rows"] == 0
     assert result["rows"] == []
+
+
+async def test_number_too_big_for_the_column_matches_nothing():
+    result = await bnm.read_dataset("kijang_emas_daily", filters={"selling": 2**70})
+
+    assert result["matched_rows"] == 0
+    assert result["note"].startswith(f"No row has selling {2**70}.")
