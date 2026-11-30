@@ -93,3 +93,10 @@ async def test_site_down(monkeypatch):
     with pytest.raises(bnm.SiteDown, match=r"^data\.bnm\.gov\.my did not answer\.$"):
         await bnm.read_dataset("fx_turnover_daily")
     assert sorted(calls) == ["/data-catalogue/fx_turnover_daily", "/dataset/fx_turnover_daily.parquet"]
+
+
+async def test_slug_with_trailing_newline_is_rejected(monkeypatch):
+    monkeypatch.setattr(bnm, "client", None)
+
+    with pytest.raises(bnm.DatasetNotFound, match=r"^No dataset named fx_turnover_daily\n on data\.bnm\.gov\.my\.$"):
+        await bnm.read_dataset("fx_turnover_daily\n")

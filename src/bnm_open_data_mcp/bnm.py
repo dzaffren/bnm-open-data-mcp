@@ -26,7 +26,7 @@ def client() -> httpx2.AsyncClient:
     return httpx2.AsyncClient(base_url=BASE_URL, timeout=TIMEOUT, follow_redirects=True)
 
 
-_SLUG = re.compile(r"^[a-z0-9_]+$")
+_SLUG = re.compile(r"[a-z0-9_]+")
 
 
 class BnmError(Exception):
@@ -44,7 +44,7 @@ class SiteDown(BnmError):
 
 
 def check_slug(slug: str) -> None:
-    if not _SLUG.match(slug):
+    if not _SLUG.fullmatch(slug):
         raise DatasetNotFound(slug)
 
 
