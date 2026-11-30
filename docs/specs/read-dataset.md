@@ -1,6 +1,6 @@
 # read-dataset
 
-**Version:** v1 · **Status:** Built · **Type:** Skeleton · **Project type:** API
+**Version:** v1 · **Status:** Shipped · **Type:** Skeleton · **Project type:** API
 
 **Shape doc:** docs/specs/bnm-open-data/shape.md
 **Depends on:** None
@@ -9,14 +9,13 @@ An LLM client reads the latest rows of any data.bnm.gov.my dataset by its slug, 
 
 ## Brief
 
-_Updated 2026-11-30 by /review read-dataset._
+_Updated 2026-11-30 by /ship read-dataset._
 
 **Where we are**
 
-- Reviewed: 4 raw findings, 2 survived, both fixed. 11 tests pass on Python 3.10 and 3.14.
-- A slug with a trailing newline now gets the "No dataset named" error.
-- `httpx2` and `pyarrow` now have version ranges.
-- One lead needs a fact from you: whether the GitHub repo will be private.
+- Shipped: `read_dataset` reads the newest rows of any dataset by its slug, with the source attached.
+- Reviewed: 4 raw findings, 2 survived, both fixed.
+- Release to PyPI waits for the first `v*` tag and the PyPI trusted publisher (O11).
 
 **Your call**
 
@@ -25,7 +24,7 @@ _Updated 2026-11-30 by /review read-dataset._
 - Live tests check "at least" and "on or after", not the exact counts and dates in the scenarios (O16). Undo: pin exact values, and update them as BNM adds rows.
 - `pyarrow` is held below 27 until a test runs it (O17). Undo: drop the upper bounds in `pyproject.toml`.
 
-**Next:** `/ship read-dataset`
+**Next:** `/zuko:ship find-dataset`
 
 ## Goal
 

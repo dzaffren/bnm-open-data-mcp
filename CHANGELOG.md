@@ -5,3 +5,8 @@ on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project ad
 to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+### Added
+
+- Read the newest rows of any data.bnm.gov.my dataset by its slug, with the dataset name, its URL, the latest data date and "Source: Bank Negara Malaysia".
+- Add it to Claude Code with one command, `claude mcp add bnm-open-data -- uvx bnm-open-data-mcp`, with no API key.

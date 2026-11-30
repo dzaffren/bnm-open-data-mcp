@@ -7,9 +7,18 @@
 An MCP server for Bank Negara Malaysia open data (data.bnm.gov.my).
 It lets an LLM client read BNM statistics.
 
+## Install and run
+
+| Task    | Command                                                     |
+| ------- | ----------------------------------------------------------- |
+| install | `uv sync`                                                   |
+| run     | `uv run bnm-open-data-mcp` (users: `uvx bnm-open-data-mcp`) |
+| test    | `uv run pytest`                                             |
+| lint    | not set up                                                  |
+
 ## Features
 
-Nothing shipped yet
+- An LLM client reads the latest rows of any data.bnm.gov.my dataset by its slug, with the source attached.
 
 ## Docs
 
