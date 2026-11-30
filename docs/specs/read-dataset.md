@@ -1,6 +1,6 @@
 # read-dataset
 
-**Version:** v1 · **Status:** Refined · **Type:** Skeleton · **Project type:** API
+**Version:** v1 · **Status:** Built · **Type:** Skeleton · **Project type:** API
 
 **Shape doc:** docs/specs/bnm-open-data/shape.md
 **Depends on:** None
@@ -9,22 +9,22 @@ An LLM client reads the latest rows of any data.bnm.gov.my dataset by its slug, 
 
 ## Brief
 
-_Updated 2026-11-30 by /spec read-dataset pause 3._
+_Updated 2026-11-30 by /build read-dataset._
 
 **Where we are**
 
-- Pause 2 is approved. Rows go as column names plus value lists, with the page description (O8, O9, O10).
-- Pause 3 is written: the technical plan, in one part of the build (chunk).
-- Checked all 215 Parquet files: 212 dated files are sorted oldest first, and every row count matches the CSV.
-- 13 open items: 11 resolved, 2 accepted risk, 0 open.
-- Changed by /spec filter-rows on 2026-11-30: a period note for files dated on the 1st (O13), and a 6th scenario.
-- 6 decisions are drafted for `DECISIONS.md`.
+- Built on `feat/read-dataset`: 6 scenarios, 10 tests pass, on Python 3.10 and 3.14.
+- The e2e test builds the wheel, starts it with `uvx` over stdio and reads `fx_turnover_daily`.
+- D1 to D6 are recorded in `DECISIONS.md`.
+- 3 choices were made without you (O14, O15, O16).
 
 **Your call**
 
-- None. Running `/build read-dataset` approves the plan and the 6 decisions.
+- O14: "Showing all 24 rows." for a read that is not cut. Undo: change the note text in `bnm.py`.
+- O15: a bad slug gives the "No dataset named" error. Undo: add its own message in `bnm.check_slug()`.
+- O16: live tests check "at least" and "on or after", not the exact counts and dates in the scenarios. Undo: pin exact values, and update them as BNM adds rows.
 
-**Next:** `/build read-dataset`
+**Next:** `/review read-dataset`
 
 ## Goal
 
@@ -369,6 +369,9 @@ Recorded as D1, D2, D3, D4, D5, D6.
 | O11 | Publishing needs a GitHub repo and a PyPI trusted publisher that only the user can set up | flag | spec p3 | user | Accepted risk | /build adds the publish workflow, and the e2e test runs the built wheel. At /ship the user creates both, we tag v0.1.0, and scenario 5 is checked by hand. 2026-11-30 |
 | O12 | On first run, uvx downloads pyarrow (29 to 55 MB). That took 3.8 s here, but a slow line could pass a client's start timeout. | flag | spec p3 | user | Accepted risk | The README gives the size and a command to install it ahead of time. Later starts use the uv cache. 2026-11-30 |
 | O13 | 172 of 212 dated datasets store each month, quarter or year as its first day, so `latest_data_date` shows 2025-01-01 for 2025 annual data. An LLM may read that as "data as of 1 January 2025". | flag | spec filter-rows p1 | user | Resolved | When each date in a file is the 1st of a month, the note says each row is dated the first day of its period. A 6th scenario covers it. 2026-11-30 |
+| O14 | No note text was set for a read that returns every row, such as the 24 rows of `bond_ratings`. | flag | build | user | Decided alone | Chose: "Showing all 24 rows." Other: no note, or the "Showing the newest" text. Undo: change the note in `bnm.read_dataset()`. 2026-11-30 |
+| O15 | No error text was set for a slug that fails `^[a-z0-9_]+$`. | flag | build | user | Decided alone | Chose: the unknown-slug error, "No dataset named ../x on data.bnm.gov.my." Other: its own message, such as "A slug is lowercase letters, digits and underscores." Undo: raise a new error in `bnm.check_slug()`. 2026-11-30 |
+| O16 | Scenario 1 said "the last row is dated 2026-11-27", and the plan said 2,913 rows. On build day the file had 2,914 rows, up to 2026-11-30. | flag | build | user | Decided alone | Chose: the tests check the last row equals `latest_data_date`, a date on or after 2026-11-27, and at least 2,913 rows. The same for the 2,468,993 rows in scenario 2. Other: exact values, which break each working day. Undo: pin exact values in `tests/test_bnm.py`. 2026-11-30 |
 
 _Never delete this section or its rows. See references/ledger.md._
 
