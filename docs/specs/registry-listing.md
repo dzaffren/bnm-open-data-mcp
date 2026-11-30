@@ -1,6 +1,6 @@
 # registry-listing
 
-**Version:** v1 · **Status:** Draft · **Type:** Feature · **Project type:** API
+**Version:** v1 · **Status:** Refined · **Type:** Feature · **Project type:** API
 
 **Shape doc:** docs/specs/bnm-open-data/shape.md
 **Depends on:** read-dataset
@@ -9,22 +9,21 @@ Each release of `bnm-open-data-mcp` is listed in the official MCP Registry as `i
 
 ## Brief
 
-_Updated 2026-11-30 by /spec registry-listing pause 1._
+_Updated 2026-11-30 by /spec registry-listing pause 3._
 
 **Where we are**
 
-- Pause 1 is written: scope and acceptance.
-- The registry name, the repo, the publish method and the listing text are chosen (O1, O2, O3).
-- 4 scenarios. The slice test passes.
-- 5 open items: 3 resolved, 2 open (O4, O5).
+- Pause 2 is approved: `server.json`, the README line and 4 messages.
+- Pause 3 is written: the technical plan, in one part of the build (chunk).
+- `mcp-publisher` v1.8.21 is the newest release, from 2026-11-27, with a Sigstore signature.
+- 5 open items: 4 resolved, 1 accepted risk, 0 open.
+- 4 decisions are drafted for `DECISIONS.md`.
 
 **Your call**
 
-- How we check "installs from there" (O5). `fits Done when 4`
-- The registry is in preview and may reset its data (O4). `fits Done when 4`
-- Approve pause 1. `detail only`
+- None. Running `/build registry-listing` approves the plan and the 4 decisions.
 
-**Next:** Answer the 2 questions, then approve pause 1.
+**Next:** `/build read-dataset` first, then `/build registry-listing`.
 
 ## Goal
 
@@ -117,6 +116,234 @@ Scenario: A weekly check finds the listing gone
 - Listings in other directories, such as mcp.so or LobeHub: not doing. They copy from the registry or from GitHub.
 - An icon: not doing. The BNM terms forbid BNM's emblem, and the project has no logo.
 
+## Interface
+
+This slice adds no MCP tool. Its interface is the contract with the MCP Registry: `server.json`, the README ownership line, and the messages that the checks give.
+
+```mermaid
+flowchart LR
+    SJ["server.json"] -- "name, version, pypi package" --> MP["mcp-publisher publish"]
+    MP -- "POST, OIDC token" --> R[MCP Registry]
+    R -- "GET README on PyPI, finds mcp-name line" --> PY[PyPI]
+    CK["listing check"] -- "GET /v0.1/servers/{name}/versions/0.2.0" --> R
+    R -- "pypi bnm-open-data-mcp 0.2.0" --> CK
+    CK -- "uvx bnm-open-data-mcp==0.2.0" --> PY
+```
+
+The publisher sends `server.json` to the registry, the registry checks the PyPI README, and the listing check reads the entry back and runs what it names.
+
+On 30 November 2026, Nadia looks for a BNM server in the registry.
+
+1. dzaffren pushes the tag `v0.2.0`, and the workflow sends `server.json` for version 0.2.0.
+2. The registry finds `mcp-name: io.github.dzaffren/bnm-open-data-mcp` in the PyPI README, and accepts it.
+3. Nadia searches for "bnm" and sees "BNM Open Data (unofficial)".
+4. Her client reads `pypi`, `bnm-open-data-mcp` and `0.2.0` from the entry, and runs it with `uvx`.
+
+**Like:** a shop puts your product in its catalogue only after it sees your name on the box.
+
+**Where it stops:** a catalogue entry can be corrected. A registry version can't change after it is published, so each fix needs a new version.
+
+### `server.json`
+
+At the repo root. The version shown is the one in the scenarios.
+
+```json
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.dzaffren/bnm-open-data-mcp",
+  "title": "BNM Open Data (unofficial)",
+  "description": "Search and read the 215 open datasets on data.bnm.gov.my. Not affiliated with Bank Negara Malaysia.",
+  "repository": {
+    "url": "https://github.com/dzaffren/bnm-open-data-mcp",
+    "source": "github"
+  },
+  "version": "0.2.0",
+  "packages": [
+    {
+      "registryType": "pypi",
+      "identifier": "bnm-open-data-mcp",
+      "version": "0.2.0",
+      "runtimeHint": "uvx",
+      "transport": { "type": "stdio" }
+    }
+  ]
+}
+```
+
+- `version` and `packages[0].version` always equal the `version` in `pyproject.toml`, and the tag without its `v`.
+- `runtimeHint` is optional. The schema lists `uvx` as an example, and it tells a client how to run the package.
+- No `websiteUrl` and no icon: the project has no site, and the BNM terms forbid BNM's emblem.
+
+### README ownership line
+
+One line in `README.md`, outside the zuko block, on its own line:
+
+```markdown
+<!-- mcp-name: io.github.dzaffren/bnm-open-data-mcp -->
+```
+
+PyPI shows the README as the package description, and keeps the HTML comment. The registry reads it there.
+
+### Messages
+
+| When | Where | Text |
+| --- | --- | --- |
+| The tag, `pyproject.toml` and `server.json` don't agree | release workflow log, before any publish | `Version mismatch: tag 0.2.0, pyproject.toml 0.2.0, server.json 0.1.0` |
+| The README line doesn't match `server.json` | test failure on push | `README mcp-name is io.github.dzaffren/bnm-mcp, but server.json name is io.github.dzaffren/bnm-open-data-mcp.` |
+| The registry has no entry for the name | listing check, after a release or weekly | `io.github.dzaffren/bnm-open-data-mcp is not in the MCP Registry.` |
+| The registry has the name, but not this version | listing check, after a release | `The MCP Registry lists io.github.dzaffren/bnm-open-data-mcp, but not version 0.2.0.` |
+
+## Technical plan
+
+### Approach
+
+The tag workflow from read-dataset gets a version check first, then the PyPI job, then a call to a new `registry-publish.yml`, then a call to a new `listing-check.yml`. The registry workflow waits until PyPI shows the new version, installs a pinned and signature-checked `mcp-publisher`, logs in with GitHub OIDC and publishes `server.json`. The listing check is one pytest test, which the weekly schedule also runs.
+
+Nothing in the repo is built yet. This plan changes `publish.yml`, `pyproject.toml` and `README.md`, which the read-dataset plan creates, so `/build read-dataset` must run first. It does not need find-dataset.
+
+Relies on: Python and the MCP SDK v2 (D1); a live e2e test (D4); PyPI as `bnm-open-data-mcp` (D5); OIDC publish on each tag (D11); the listing check runs what the entry names (D12); the "unofficial" listing text (D13); a weekly listing check (D14).
+
+```mermaid
+flowchart TB
+    subgraph gh["GitHub Actions, tag v0.2.0"]
+        CV["publish.yml: check_versions.py"] -- "versions agree" --> PJ["publish.yml: PyPI job"]
+        PJ -- "calls" --> RP["registry-publish.yml"]
+        RP -- "calls, version 0.2.0" --> LC["listing-check.yml"]
+        SCH["weekly schedule"] -- "triggers" --> LC
+    end
+    PJ -- "trusted publishing, wheel 0.2.0" --> PY[PyPI]
+    RP -- "waits for 0.2.0" --> PY
+    RP -- "mcp-publisher publish, OIDC" --> R[MCP Registry]
+    LC -- "GET entry, then uvx ==0.2.0" --> R
+```
+
+```mermaid
+sequenceDiagram
+    participant G as publish.yml
+    participant P as PyPI
+    participant RP as registry-publish.yml
+    participant R as MCP Registry
+    participant L as listing-check.yml
+    G->>G: check_versions.py v0.2.0
+    G->>P: upload wheel 0.2.0
+    G->>RP: call
+    RP->>P: GET /pypi/bnm-open-data-mcp/0.2.0/json until 200
+    RP->>R: login github-oidc, publish server.json
+    R->>P: read README, find mcp-name line
+    R-->>RP: published 0.2.0
+    G->>L: call with version 0.2.0
+    L->>R: GET /v0.1/servers/{name}/versions/0.2.0
+    R-->>L: pypi bnm-open-data-mcp 0.2.0
+    L->>L: uvx bnm-open-data-mcp==0.2.0, call read_dataset
+```
+
+One tag runs four steps in order. Any failed step stops the steps after it.
+
+1. dzaffren pushes `v0.2.0`. `check_versions.py` compares the tag, `pyproject.toml` and `server.json`.
+2. The PyPI job uploads the 0.2.0 wheel, as in read-dataset.
+3. `registry-publish.yml` waits for PyPI to show 0.2.0, then publishes `server.json` with an OIDC login.
+4. The registry reads the README on PyPI and finds the `mcp-name` line.
+5. `listing-check.yml` gets the 0.2.0 entry, starts the package that it names with `uvx`, and calls `read_dataset`.
+
+**Like:** posting a parcel, waiting for the tracking number, then checking the shop's catalogue shows the right item.
+
+**Where it stops:** a parcel can be sent again. A registry version can't change, so a bad listing needs a new version.
+
+### Changes
+
+| File | What changes | Why |
+| --- | --- | --- |
+| `server.json` | New, as the Interface shows. | Scenario 1. |
+| `README.md` | Add `<!-- mcp-name: io.github.dzaffren/bnm-open-data-mcp -->` on its own line, outside the zuko block. | Scenarios 1 and 4. |
+| `scripts/check_versions.py` | New. `check(tag, pyproject, server_json)` returns the mismatch message, or nothing. Run as a script, it prints the message and exits 1. It uses `tomllib` and `json`, from the standard library. | Scenario 3. |
+| `tests/test_release_meta.py` | New, fast, runs on each push. The README `mcp-name` line equals `server.json` `name`. `server.json` versions equal `pyproject.toml`. `check()` gives the exact message for a mismatch. | Scenarios 3 and 4. |
+| `tests/test_listing.py` | New, marked `listing`. Gets `/v0.1/servers/io.github.dzaffren%2Fbnm-open-data-mcp/versions/{v}`, with `v` from `LISTING_VERSION` or `latest`. Checks the title and the PyPI package. Starts `uvx --refresh bnm-open-data-mcp=={v}` over stdio, and calls `read_dataset` for `fx_turnover_daily`. Fails with the two registry messages from the Interface. | Scenarios 1, 2 and 5. |
+| `pyproject.toml` | Register the `listing` marker, and leave it out of the default run in `addopts`, next to any marker already there. | Pushes must not depend on the registry. |
+| `.github/workflows/publish.yml` | Add a first step that runs `scripts/check_versions.py "$GITHUB_REF_NAME"`. After the PyPI job, call `registry-publish.yml`, then `listing-check.yml` with the version. Grant `id-token: write` to the registry call. | Scenarios 1 to 3. |
+| `.github/workflows/registry-publish.yml` | New. Runs on `workflow_call` and a manual button. Waits up to 10 minutes for PyPI to show the version. Installs `mcp-publisher` v1.8.21, the newest on 2026-11-30, after `cosign verify-blob` as the registry's guide shows. Then runs `login github-oidc` and `publish`. | Scenario 1, and the manual re-publish (O4). |
+| `.github/workflows/listing-check.yml` | New. Runs on `workflow_call` with a version, on a weekly schedule (Monday 03:00 UTC) and on a manual button. Runs `uv run pytest -m listing`. | Scenarios 2 and 5. |
+
+Reusing: the PyPI job and trusted publishing in `publish.yml`; the stdio client set-up in `tests/test_e2e.py`; `uv` and the Python set-up in `ci.yml`. The registry's own GitHub Actions example gives the `mcp-publisher` install and login steps.
+
+### Earn-it
+
+| Added | Triggered by |
+| --- | --- |
+| `scripts/check_versions.py` | Scenario 3. A registry version can't change, so a mismatch must stop before any publish. |
+| The PyPI wait step | Risk: the registry reads the PyPI README straight away, and PyPI can take a short time to show a new version. |
+| `cosign verify-blob` on `mcp-publisher` | Risk: the workflow runs a downloaded binary with an OIDC token. The registry's guide asks for this check. |
+| `registry-publish.yml` as its own workflow | A registry reset (O4). After a reset, the user re-publishes with no new PyPI upload. |
+| `listing-check.yml` with a weekly schedule | Scenario 5, and a registry reset (O4). |
+| The `listing` marker | Pushes must not fail when the registry is down. |
+
+No retry loop on the publish, no PAT and no DNS namespace.
+
+### Non-functionals
+
+|                      |                                                                               |
+| -------------------- | ----------------------------------------------------------------------------- |
+| **Load**             | One publish for each release. One registry GET and one `uvx` start each week. |
+| **Breaks first**     | Nothing scales here. The first thing to break is the registry's own API, which is in preview. The weekly check shows it. |
+| **Security surface** | The OIDC token proves the repo to the registry, and lasts only for the job. `id-token: write` is given only to the registry job. `mcp-publisher` is pinned and its signature is checked. No stored secrets. |
+| **Proof it works**   | `listing-check.yml` passes after each release and each week. `GET /v0.1/servers/io.github.dzaffren%2Fbnm-open-data-mcp/versions/latest` returns 200. |
+| **Rollout**          | No flag: the first tag after this merges lists the server. Rollback: a registry version can't be deleted by the publisher, so publish a fixed version. PyPI yanks follow read-dataset. |
+
+### Test plan
+
+| Scenario | Test | Command | Point |
+| -------- | ---- | ------- | ----- |
+| A release is listed in the registry | `tests/test_listing.py::test_listed` | `LISTING_VERSION=0.2.0 uv run pytest -m listing -k listed` | 4 |
+| The listed package installs and answers | `tests/test_listing.py::test_installs_and_answers` | `LISTING_VERSION=0.2.0 uv run pytest -m listing -k installs` | 4 |
+| A version mismatch stops the release | `tests/test_release_meta.py::test_version_mismatch_message`, and the first step of `publish.yml` | `uv run pytest tests/test_release_meta.py -k mismatch` | — |
+| A wrong ownership line fails on push | `tests/test_release_meta.py::test_mcp_name_matches` | `uv run pytest tests/test_release_meta.py -k mcp_name` | 4 |
+| A weekly check finds the listing gone | `tests/test_listing.py::test_listed`, run by the weekly schedule | `uv run pytest -m listing -k listed` | 4 |
+
+**E2E:** `tests/test_listing.py::test_installs_and_answers`. After a release, it reads the registry entry, starts exactly the package and version it names, and gets rows back. It can run only after the first tag, so `/build` proves it against `io.github.pipeworx-io/bnm-my` for the registry lookup, and against a local wheel for the start.
+
+### Chunks
+
+One part of the build (chunk) holds all 9 file changes. They form one release path.
+
+### Risks
+
+| Risk | Mitigation |
+| --- | --- |
+| The registry rejects the first publish, because the README on PyPI has no `mcp-name` line. | The line goes in before the first tag, and `test_mcp_name_matches` checks it on each push. |
+| The listing check can't run before the first real release. | `/build` tests the lookup on an existing entry, `io.github.pipeworx-io/bnm-my`, and the start on a local wheel. The first tag then runs it for real. |
+| `mcp-publisher` changes its commands in a later release. | It is pinned to v1.8.21. A version bump is a deliberate change. |
+| The registry is in preview, and its API or data can change. | Accepted (O4). The weekly check fails, and the manual button re-publishes. |
+| The 4 drafted decisions here come after the 4 in find-dataset (D11 to D14, after D7 to D10). | If find-dataset is not built first, `/build` numbers each entry one more than the highest in the file. |
+
+### Decisions to record
+
+## D11 · 2026-11-30 · Publish the registry listing with GitHub OIDC on each tag
+
+Why: each release is listed with no manual step, and no token is stored. The registry's guide calls OIDC the recommended method.
+Rejected: by hand with `mcp-publisher` (a release can go unlisted), a stored GitHub token (it can leak, and needs a protected environment).
+Source: specs/registry-listing.md
+Status: active
+
+## D12 · 2026-11-30 · Check the listing by running exactly what the entry names
+
+Why: no client is confirmed to install straight from the registry. Reading the entry, then starting its package and version with `uvx`, is what a registry client would do.
+Rejected: a test in a real client (no client is confirmed, and it can't run in CI).
+Source: specs/registry-listing.md
+Status: active
+
+## D13 · 2026-11-30 · List the server as "BNM Open Data (unofficial)"
+
+Why: the BNM terms forbid implying endorsement. The description also says "Not affiliated with Bank Negara Malaysia", in 99 characters.
+Rejected: "BNM Open Data" with a short description (could read as an official BNM server).
+Source: specs/registry-listing.md
+Status: active
+
+## D14 · 2026-11-30 · Check the registry listing each week
+
+Why: the registry is in preview and may reset its data. A weekly check finds a lost listing within 7 days.
+Rejected: no check (a lost listing goes unseen until the next release).
+Source: specs/registry-listing.md
+Status: active
+
 ## Open items
 
 | ID | What | Type | Raised at | Owner | Status | Answer |
@@ -138,4 +365,6 @@ _Never delete this section or its rows. See references/ledger.md._
 - **`mcp-publisher`** — the registry's command-line tool that sends `server.json` to the registry.
 - **stdio** — the client starts the server as a child process and talks to it through standard input and output.
 - **CI** — continuous integration, which runs the tests on each push.
+- **Sigstore / cosign** — a way to sign a download, and the tool that checks the signature before you run it.
+- **Reusable workflow** — a GitHub Actions workflow that another workflow calls with `workflow_call`.
 - **e2e** — end-to-end: one test that walks the whole slice as a user would.
