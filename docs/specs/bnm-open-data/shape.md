@@ -101,5 +101,5 @@ flowchart LR
 - **OpenAPI (BNM)** — BNM's older REST API at api.bnm.gov.my, which serves a small set of series.
 - **OPR** — Overnight Policy Rate, BNM's main policy interest rate.
 - **Parquet** — a compact column file format for tables, offered next to CSV on each dataset page.
-- **e2e test** — an end-to-end test that runs the real server and calls it like a user would.
+- **e2e** — end-to-end: a test that runs the real server and calls it like a user would.
 - **CI** — continuous integration, which runs the tests on each push.
