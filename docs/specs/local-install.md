@@ -1,6 +1,6 @@
 # local-install
 
-**Version:** v1 · **Status:** Draft · **Type:** Enhancement · **Project type:** API
+**Version:** v1 · **Status:** Refined · **Type:** Enhancement · **Project type:** API
 
 **Shape doc:** docs/specs/bnm-open-data/shape.md
 **Depends on:** read-dataset
@@ -14,13 +14,13 @@ _Updated 2026-11-30 by /spec local-install pause 1 and 3 (light path)._
 **Where we are**
 
 - The short route (light path): a copy change to the install line and one test, with no new interface, data or dependency.
-- 2 scenarios, 2 drafted decisions. 4 questions answered, 1 open.
+- 2 scenarios, 2 drafted decisions. 5 questions answered, 0 open.
 
 **Your call**
 
-- Does `uvx` get a newer main without `--refresh` (O5)? Fits Done when 3.
+- None. Running `/build local-install` approves the plan.
 
-**Next:** answer the refresh question (O5), then `/build local-install`
+**Next:** `/build local-install`
 
 ## Goal
 
@@ -80,6 +80,7 @@ Scenario: The README gives only the GitHub command
   Given the Install section of README.md
   Then it shows the command with the GitHub zip of main
   And the ahead-of-time install uses the same zip URL
+  And it says to run the uvx command once with --refresh to get a newer main
   And no line says "uvx bnm-open-data-mcp" or "uv tool install bnm-open-data-mcp"
 ```
 
@@ -146,9 +147,9 @@ The test makes the same zip that GitHub serves, installs it the way the README d
 
 | File | What changes | Why |
 | --- | --- | --- |
-| `README.md:38-45` | The Install command becomes `claude mcp add bnm-open-data -- uvx --from https://github.com/dzaffren/bnm-open-data-mcp/archive/refs/heads/main.zip bnm-open-data-mcp`. The ahead-of-time line becomes `uv tool install` with the same URL. Plus the update line that the refresh question (O5) settles. | Scenarios 1 and 2. |
+| `README.md:38-45` | The Install command becomes `claude mcp add bnm-open-data -- uvx --from https://github.com/dzaffren/bnm-open-data-mcp/archive/refs/heads/main.zip bnm-open-data-mcp`. The ahead-of-time line becomes `uv tool install` with the same URL. Plus one update line: to get a newer main, run the `uvx` command once with `--refresh` (O5). | Scenarios 1 and 2. |
 | `OVERVIEW.md:13` | The users' run command uses the same `uvx --from` URL. `render-readme-block.sh --write` copies it into the README block. | Scenario 2. |
-| `tests/test_e2e.py` | New fixture `github_zip`: `git archive` HEAD to a zip. New `test_zip_install`: start the server with `uvx --from` the zip, list the 3 tools, read `external_reserves_monthly`. New `test_readme_install_command`: the Install section has the zip URL in both commands, and no PyPI-only command. | Scenarios 1 and 2. |
+| `tests/test_e2e.py` | New fixture `github_zip`: `git archive` HEAD to a zip. New `test_zip_install`: start the server with `uvx --from` the zip, list the 3 tools, read `external_reserves_monthly`. New `test_readme_install_command`: the Install section has the zip URL in both commands and the `--refresh` line, and no PyPI-only command. | Scenarios 1 and 2. |
 
 Reusing: the MCP `Client` and `StdioServerParameters` set-up in `tests/test_e2e.py:1-20`, and the `wheel` fixture's pattern of `tmp_path_factory` and `subprocess.run`.
 
@@ -215,7 +216,7 @@ Status: active
 | O2 | Which install command: the GitHub zip, or `git+https://`? `git+https://` failed with "Git executable not found" when git was off the PATH. | question | spec p1 | user | Resolved | The GitHub zip of main. 2026-11-30 |
 | O3 | Does the command track main, or pin one commit? | question | spec p1 | user | Resolved | Track main. 2026-11-30 |
 | O4 | Does `uvx --from` take a local zip made with `git archive`? | unproven | spec p3 | user | Resolved | Yes. Checked on 2026-11-30: a zip of HEAD installed 30 packages and started. 2026-11-30 |
-| O5 | Does `uvx` get a newer main without `--refresh`? GitHub's zip gives an ETag and no Cache-Control, and the version stays 0.1.0. Not tested. | unproven | spec p3 | user | Open | — |
+| O5 | Does `uvx` get a newer main without `--refresh`? GitHub's zip gives an ETag and no Cache-Control, and the version stays 0.1.0. Not tested. | unproven | spec p3 | user | Accepted risk | Not tested. The README tells users to run the `uvx` command once with `--refresh` to get a newer main. That is correct whatever uv's cache does. 2026-11-30 |
 
 _Never delete this section or its rows. See references/ledger.md._
 
