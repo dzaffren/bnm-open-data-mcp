@@ -5,9 +5,9 @@ description = "MCP server for the open datasets on data.bnm.gov.my. Not affiliat
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
-    "httpx2",
+    "httpx2>=2.14,<3",
     "mcp>=2.3,<3",
-    "pyarrow",
+    "pyarrow>=25,<27",
 ]
 
 [project.scripts]
