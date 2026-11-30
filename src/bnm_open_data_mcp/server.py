@@ -9,7 +9,7 @@ from mcp.server.mcpserver import MCPServer
 from mcp.types import CallToolResult, TextContent, ToolAnnotations
 from pydantic import Field
 
-from bnm_open_data_mcp import bnm
+from bnm_open_data_mcp import bnm, catalogue
 
 READ_ONLY = ToolAnnotations(readOnlyHint=True, openWorldHint=True)
 
@@ -51,6 +51,35 @@ async def read_dataset(
         return _error(e)
     print(
         f"read_dataset slug={slug} rows={result['returned_rows']} total={result['total_rows']} "
+        f"ms={round((time.monotonic() - start) * 1000)}",
+        file=sys.stderr,
+    )
+    return _ok(result)
+
+
+@mcp.tool(
+    description=(
+        "Search the Bank Negara Malaysia data catalogue at data.bnm.gov.my for datasets that match all of your "
+        'words, such as "international reserves" or "ringgit exchange rate". Returns up to 50 matches with their '
+        "slug, title, description, frequency and dates. Call it with no words to list the 35 sections. Then call "
+        "read_dataset with a slug to get the rows."
+    ),
+    annotations=READ_ONLY,
+)
+async def find_dataset(
+    query: Annotated[str, Field(description="Words to search for. Leave empty to list the sections.")] = "",
+    limit: Annotated[int, Field(ge=1, description="How many matches to return. Over 50 becomes 50.")] = (
+        catalogue.DEFAULT_LIMIT
+    ),
+) -> Result:
+    start = time.monotonic()
+    try:
+        result = await catalogue.find(query, limit)
+    except bnm.BnmError as e:
+        return _error(e)
+    found = f"matches={result['total_matches']}" if "datasets" in result else f"sections={len(result['sections'])}"
+    print(
+        f"find_dataset query={json.dumps(query, ensure_ascii=False)} {found} "
         f"ms={round((time.monotonic() - start) * 1000)}",
         file=sys.stderr,
     )

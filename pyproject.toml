@@ -16,6 +16,10 @@ bnm-open-data-mcp = "bnm_open_data_mcp.server:main"
 [dependency-groups]
 dev = ["pytest"]
 
+[tool.pytest.ini_options]
+markers = ["full: reads every catalogue dataset; runs weekly in CI"]
+addopts = "-m 'not full'"
+
 [build-system]
 requires = ["uv_build>=0.12,<0.13"]
 build-backend = "uv_build"
