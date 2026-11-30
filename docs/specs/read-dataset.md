@@ -15,14 +15,14 @@ _Updated 2026-11-30 by /build read-dataset._
 
 - Built on `feat/read-dataset`: 6 scenarios, 10 tests pass, on Python 3.10 and 3.14.
 - The e2e test builds the wheel, starts it with `uvx` over stdio and reads `fx_turnover_daily`.
-- D1 to D6 are recorded in `DECISIONS.md`.
+- The 6 decisions are recorded in `DECISIONS.md` (D1 to D6).
 - 3 choices were made without you (O14, O15, O16).
 
 **Your call**
 
-- O14: "Showing all 24 rows." for a read that is not cut. Undo: change the note text in `bnm.py`.
-- O15: a bad slug gives the "No dataset named" error. Undo: add its own message in `bnm.check_slug()`.
-- O16: live tests check "at least" and "on or after", not the exact counts and dates in the scenarios. Undo: pin exact values, and update them as BNM adds rows.
+- The note for a read that is not cut says "Showing all 24 rows." (O14). Undo: change the note text in `bnm.py`.
+- A bad slug gives the "No dataset named" error (O15). Undo: add its own message in `bnm.check_slug()`.
+- Live tests check "at least" and "on or after", not the exact counts and dates in the scenarios (O16). Undo: pin exact values, and update them as BNM adds rows.
 
 **Next:** `/review read-dataset`
 
