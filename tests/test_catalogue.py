@@ -147,3 +147,10 @@ async def test_no_rows(monkeypatch):
 
     assert result.is_error
     assert result.content[0].text == "Could not read the data.bnm.gov.my catalogue."
+
+
+async def test_one_match_reads_as_singular():
+    result = await catalogue.find("kijang emas daily")
+
+    assert result["total_matches"] == 1
+    assert result["note"] == "1 dataset matches."

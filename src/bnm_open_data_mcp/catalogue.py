@@ -61,7 +61,7 @@ async def find(query: str, limit: int = DEFAULT_LIMIT) -> dict:
     matches = [_match(row) for _, row in ranked[:shown]]
     total = len(ranked)
     truncated = total > len(matches)
-    note = f"{total} datasets match."
+    note = "1 dataset matches." if total == 1 else f"{total} datasets match."
     if not total:
         note = f'No dataset matches "{query}". Search with no words to list the {len(counts)} sections.'
     if truncated:
