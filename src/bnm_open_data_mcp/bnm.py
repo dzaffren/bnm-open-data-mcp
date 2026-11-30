@@ -26,8 +26,36 @@ def client() -> httpx2.AsyncClient:
     return httpx2.AsyncClient(base_url=BASE_URL, timeout=TIMEOUT, follow_redirects=True)
 
 
+_SLUG = re.compile(r"^[a-z0-9_]+$")
+
+
+class BnmError(Exception):
+    """A failure the caller should read as one line of text."""
+
+
+class DatasetNotFound(BnmError):
+    def __init__(self, slug: str):
+        super().__init__(f"No dataset named {slug} on data.bnm.gov.my.")
+
+
+class SiteDown(BnmError):
+    def __init__(self):
+        super().__init__("data.bnm.gov.my did not answer.")
+
+
+def check_slug(slug: str) -> None:
+    if not _SLUG.match(slug):
+        raise DatasetNotFound(slug)
+
+
 async def get(http: httpx2.AsyncClient, path: str) -> httpx2.Response:
-    return await http.get(path)
+    try:
+        response = await http.get(path)
+    except httpx2.TransportError as e:
+        raise SiteDown() from e
+    if response.status_code >= 500:
+        raise SiteDown()
+    return response
 
 
 def dataset_url(slug: str) -> str:
@@ -35,11 +63,19 @@ def dataset_url(slug: str) -> str:
 
 
 async def read_dataset(slug: str, limit: int = DEFAULT_LIMIT) -> dict:
+    check_slug(slug)
     async with client() as http:
-        page, file = await asyncio.gather(
+        responses = await asyncio.gather(
             get(http, f"/data-catalogue/{slug}"),
             get(http, f"/dataset/{slug}.parquet"),
+            return_exceptions=True,
         )
+    for response in responses:
+        if isinstance(response, Exception):
+            raise response
+    page, file = responses
+    if page.status_code == 404 or file.status_code == 404:
+        raise DatasetNotFound(slug)
 
     parquet = pq.ParquetFile(io.BytesIO(file.content))
     total = parquet.metadata.num_rows

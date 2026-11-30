@@ -1,3 +1,4 @@
+import httpx2
 import pytest
 
 from bnm_open_data_mcp import bnm
@@ -64,3 +65,31 @@ async def test_undated():
     assert result["truncated"] is False
     assert result["latest_data_date"] == "not dated"
     assert result["note"] == "Showing all 24 rows."
+
+
+async def test_unknown_slug():
+    with pytest.raises(bnm.DatasetNotFound, match=r"^No dataset named fx_turnover_weekly on data\.bnm\.gov\.my\.$"):
+        await bnm.read_dataset("fx_turnover_weekly")
+
+
+async def test_bad_slug_never_reaches_a_url(monkeypatch):
+    monkeypatch.setattr(bnm, "client", None)
+
+    with pytest.raises(bnm.DatasetNotFound, match=r"^No dataset named \.\./terms-of-use on data\.bnm\.gov\.my\.$"):
+        await bnm.read_dataset("../terms-of-use")
+
+
+async def test_site_down(monkeypatch):
+    calls = []
+
+    def time_out(request):
+        calls.append(request.url.path)
+        raise httpx2.ReadTimeout("no answer", request=request)
+
+    monkeypatch.setattr(
+        bnm, "client", lambda: httpx2.AsyncClient(base_url=bnm.BASE_URL, transport=httpx2.MockTransport(time_out))
+    )
+
+    with pytest.raises(bnm.SiteDown, match=r"^data\.bnm\.gov\.my did not answer\.$"):
+        await bnm.read_dataset("fx_turnover_daily")
+    assert sorted(calls) == ["/data-catalogue/fx_turnover_daily", "/dataset/fx_turnover_daily.parquet"]
