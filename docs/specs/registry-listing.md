@@ -1,6 +1,6 @@
 # registry-listing
 
-**Version:** v1 · **Status:** Built · **Type:** Feature · **Project type:** API
+**Version:** v1 · **Status:** Shipped · **Type:** Feature · **Project type:** API
 
 **Shape doc:** docs/specs/bnm-open-data/shape.md
 **Depends on:** read-dataset
@@ -9,17 +9,21 @@ Each release of `bnm-open-data-mcp` is listed in the official MCP Registry as `i
 
 ## Brief
 
-_Updated 2026-11-30 by /review registry-listing._
+_Updated 2026-11-30 by /ship registry-listing._
 
 **Where we are**
 
-- Reviewed: 0 raw findings. Clean. 29 fast tests pass, with the read-dataset fixes merged in.
+- Shipped: each `v*` tag publishes to PyPI, then lists the server in the MCP Registry, then checks that the listed package installs and answers.
+- Reviewed: 0 raw findings. Clean.
+- The listing check also runs each Monday.
 
 **Your call**
 
-- None from the review. The choices made without you at /build are in the open-items table, with how to undo each.
+- The version check reads `version = "..."` with a regex, so it runs on Python 3.10 (O6). Undo: add `tomli` to the dev group and use it.
+- A missing entry costs a second registry request, to pick the right message (O7). Undo: use one message for both, in `tests/test_listing.py`.
+- The version check also compares the package version in `server.json` (O8). Undo: drop the package check in `scripts/check_versions.py`.
 
-**Next:** `/ship registry-listing`
+**Next:** `/zuko:ship filter-rows`
 
 ## Goal
 
