@@ -9,22 +9,17 @@ A new tool, `explain_dataset`, tells the LLM what each column of a dataset means
 
 ## Brief
 
-_Updated 2026-11-30 by /build explain-dataset._
+_Updated 2026-11-30 by /review explain-dataset._
 
 **Where we are**
 
-- Built on `feat/explain-dataset`, on top of filter-rows: 4 scenarios, 60 fast tests pass on Python 3.10 and 3.14.
-- The e2e test explains `kijang_emas_daily` through the built wheel and gets its 4 fields.
-- The weekly full test now reads and explains all 215 datasets. Its run on build day had no failure.
-- The 5 decisions are recorded in `DECISIONS.md` (D22 to D26).
-- 2 choices were made without you (O7, O8).
+- Reviewed: 1 raw finding, 0 survived. Clean. 72 fast tests pass with every earlier fix merged in, and the weekly full test reads and explains all 215 datasets.
 
 **Your call**
 
-- `liquidity_framework_monthly` is discontinued and its methodology is pending, so its note gives both sentences, the discontinued one first (O7). Undo: keep only the discontinued sentence in `metadata.explain()`.
-- The pending and discontinued tests use fixed datasets, and skip when their state changes (O8). Undo: pick them by explaining the live catalogue, in `tests/test_metadata.py`.
+- None from the review. The choices made without you at /build are in the open-items table, with how to undo each.
 
-**Next:** `/review explain-dataset`
+**Next:** `/ship explain-dataset`
 
 ## Goal
 
@@ -348,6 +343,10 @@ One part of the build (chunk) holds all 6 file changes. They all serve one tool.
 ### Decisions to record
 
 Recorded as D22, D23, D24, D25, D26.
+
+## Review
+
+2026-11-30 · 1 raw finding, 0 survived. Clean.
 
 ## Open items
 
