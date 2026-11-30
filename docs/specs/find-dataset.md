@@ -9,23 +9,17 @@ An LLM finds the right data.bnm.gov.my dataset from the words in a plain questio
 
 ## Brief
 
-_Updated 2026-11-30 by /build find-dataset._
+_Updated 2026-11-30 by /review find-dataset._
 
 **Where we are**
 
-- Built on `feat/find-dataset`, on top of read-dataset: 5 scenarios, 23 fast tests pass.
-- The full catalogue test read all 215 datasets with no failure.
-- The e2e test finds "international reserves" through the built wheel, then reads the first match.
-- The 4 decisions are recorded in `DECISIONS.md` (D7 to D10).
-- 3 choices were made without you (O9, O10, O11).
+- Reviewed: 0 raw findings. Clean. 24 fast tests pass, with the read-dataset fixes merged in.
 
 **Your call**
 
-- The first match for "ringgit exchange rate" is the daily 0900 rates, not the monthly rates (O9). Undo: add a tie-break, such as monthly first, in `catalogue.find()`.
-- A single match says "1 dataset matches." (O10). Undo: revert the `fix(find-dataset)` commit.
-- A limit over 50 gives "Asked for 80 matches; the cap is 50." before the usual note (O11). Undo: change the note in `catalogue.find()`.
+- None from the review. The choices made without you at /build are in the open-items table, with how to undo each.
 
-**Next:** `/review find-dataset`
+**Next:** `/ship find-dataset`
 
 ## Goal
 
@@ -352,6 +346,10 @@ One part of the build (chunk) holds all 8 file changes. The slice touches one pa
 ### Decisions to record
 
 Recorded as D7, D8, D9, D10.
+
+## Review
+
+2026-11-30 · 0 raw findings, 0 survived. Clean.
 
 ## Open items
 
