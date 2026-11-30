@@ -1,0 +1,29 @@
+name: Listing check
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        required: true
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to check, such as 0.2.0. Leave empty to check the latest."
+        type: string
+        required: false
+  schedule:
+    - cron: "0 3 * * 1"
+
+jobs:
+  listing:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+      - run: uv sync --locked
+      - run: uv run pytest -m listing
+        env:
+          LISTING_VERSION: ${{ inputs.version }}

@@ -17,8 +17,11 @@ bnm-open-data-mcp = "bnm_open_data_mcp.server:main"
 dev = ["pytest"]
 
 [tool.pytest.ini_options]
-markers = ["full: reads every catalogue dataset; runs weekly in CI"]
-addopts = "-m 'not full'"
+markers = [
+    "full: reads every catalogue dataset; runs weekly in CI",
+    "listing: checks the live MCP Registry entry; run with -m listing",
+]
+addopts = "-m 'not full and not listing'"
 
 [build-system]
 requires = ["uv_build>=0.12,<0.13"]
