@@ -9,22 +9,23 @@ An LLM client reads the latest rows of any data.bnm.gov.my dataset by its slug, 
 
 ## Brief
 
-_Updated 2026-11-30 by /build read-dataset._
+_Updated 2026-11-30 by /review read-dataset._
 
 **Where we are**
 
-- Built on `feat/read-dataset`: 6 scenarios, 10 tests pass, on Python 3.10 and 3.14.
-- The e2e test builds the wheel, starts it with `uvx` over stdio and reads `fx_turnover_daily`.
-- The 6 decisions are recorded in `DECISIONS.md` (D1 to D6).
-- 3 choices were made without you (O14, O15, O16).
+- Reviewed: 4 raw findings, 2 survived, both fixed. 11 tests pass on Python 3.10 and 3.14.
+- A slug with a trailing newline now gets the "No dataset named" error.
+- `httpx2` and `pyarrow` now have version ranges.
+- One lead needs a fact from you: whether the GitHub repo will be private.
 
 **Your call**
 
 - The note for a read that is not cut says "Showing all 24 rows." (O14). Undo: change the note text in `bnm.py`.
 - A bad slug gives the "No dataset named" error (O15). Undo: add its own message in `bnm.check_slug()`.
 - Live tests check "at least" and "on or after", not the exact counts and dates in the scenarios (O16). Undo: pin exact values, and update them as BNM adds rows.
+- `pyarrow` is held below 27 until a test runs it (O17). Undo: drop the upper bounds in `pyproject.toml`.
 
-**Next:** `/review read-dataset`
+**Next:** `/ship read-dataset`
 
 ## Goal
 
@@ -352,6 +353,14 @@ One part of the build (chunk) holds all 11 small new files, in one package.
 
 Recorded as D1, D2, D3, D4, D5, D6.
 
+## Review
+
+2026-11-30 · 4 raw findings, 2 survived, 2 fixed, 1 lead needs validation.
+
+- correctness · `src/bnm_open_data_mcp/bnm.py:47` · `check_slug` uses `fullmatch`, so a slug with a trailing newline gets the "No dataset named" error · `e4e604c`
+- A03 Software Supply Chain Failures · `pyproject.toml:8` · version ranges on `httpx2` and `pyarrow` · `4e3cf02`
+- needs validation · `.github/workflows/publish.yml:11` · whether the GitHub repo will be private, since the job gives `actions/checkout` no `contents: read` · after the repo exists, run `gh repo view --json visibility`
+
 ## Open items
 
 | ID | What | Type | Raised at | Owner | Status | Answer |
@@ -372,6 +381,7 @@ Recorded as D1, D2, D3, D4, D5, D6.
 | O14 | No note text was set for a read that returns every row, such as the 24 rows of `bond_ratings`. | flag | build | user | Decided alone | Chose: "Showing all 24 rows." Other: no note, or the "Showing the newest" text. Undo: change the note in `bnm.read_dataset()`. 2026-11-30 |
 | O15 | No error text was set for a slug that fails `^[a-z0-9_]+$`. | flag | build | user | Decided alone | Chose: the unknown-slug error, "No dataset named ../x on data.bnm.gov.my." Other: its own message, such as "A slug is lowercase letters, digits and underscores." Undo: raise a new error in `bnm.check_slug()`. 2026-11-30 |
 | O16 | Scenario 1 said "the last row is dated 2026-11-27", and the plan said 2,913 rows. On build day the file had 2,914 rows, up to 2026-11-30. | flag | build | user | Decided alone | Chose: the tests check the last row equals `latest_data_date`, a date on or after 2026-11-27, and at least 2,913 rows. The same for the 2,468,993 rows in scenario 2. Other: exact values, which break each working day. Undo: pin exact values in `tests/test_bnm.py`. 2026-11-30 |
+| O17 | The review found `httpx2` and `pyarrow` with no version range, and `uvx` does not read `uv.lock`. | flag | review | user | Decided alone | Chose: `httpx2>=2.14,<3` and `pyarrow>=25,<27`, the versions CI tests. Other: a lower bound only, so a new pyarrow major installs before a test runs it. Undo: drop the upper bounds in `pyproject.toml`, and run `uv lock`. 2026-11-30 |
 
 _Never delete this section or its rows. See references/ledger.md._
 
