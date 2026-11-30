@@ -1,6 +1,6 @@
 # explain-dataset
 
-**Version:** v1 · **Status:** Refined · **Type:** Feature · **Project type:** API
+**Version:** v1 · **Status:** Built · **Type:** Feature · **Project type:** API
 
 **Shape doc:** docs/specs/bnm-open-data/shape.md
 **Depends on:** read-dataset
@@ -9,21 +9,22 @@ A new tool, `explain_dataset`, tells the LLM what each column of a dataset means
 
 ## Brief
 
-_Updated 2026-11-30 by /spec explain-dataset pause 3._
+_Updated 2026-11-30 by /build explain-dataset._
 
 **Where we are**
 
-- Pause 2 is approved: one tool, its result, 2 notes and 3 errors.
-- Pause 3 is written: the technical plan, in one part of the build (chunk).
-- The largest page is about 22 KB compressed, loads in 0.17 to 0.40 s, and its props decode in 4 ms.
-- 6 open items: 5 resolved, 1 accepted risk, 0 open.
-- 5 decisions are drafted for `DECISIONS.md`.
+- Built on `feat/explain-dataset`, on top of filter-rows: 4 scenarios, 60 fast tests pass on Python 3.10 and 3.14.
+- The e2e test explains `kijang_emas_daily` through the built wheel and gets its 4 fields.
+- The weekly full test now reads and explains all 215 datasets. Its run on build day had no failure.
+- The 5 decisions are recorded in `DECISIONS.md` (D22 to D26).
+- 2 choices were made without you (O7, O8).
 
 **Your call**
 
-- None. Running `/build explain-dataset` approves the plan and the 5 decisions.
+- `liquidity_framework_monthly` is discontinued and its methodology is pending, so its note gives both sentences, the discontinued one first (O7). Undo: keep only the discontinued sentence in `metadata.explain()`.
+- The pending and discontinued tests use fixed datasets, and skip when their state changes (O8). Undo: pick them by explaining the live catalogue, in `tests/test_metadata.py`.
 
-**Next:** `/build read-dataset` first, then `/build explain-dataset`.
+**Next:** `/review explain-dataset`
 
 ## Goal
 
@@ -358,6 +359,8 @@ Recorded as D22, D23, D24, D25, D26.
 | O4 | What does the result say when BNM marks the methodology as pending? 36 datasets have this. | question | spec p1 | user | Resolved | `methodology` is null, and the note says "BNM has not published the methodology for this dataset yet." 2026-11-30 |
 | O5 | The discontinued `liquidity_framework_monthly` still shows a next update of 2026-12-31, but its last observation is May 2015. Show that date? | question | spec p1 | user | Resolved | No. `next_update` is null for a discontinued dataset. 2026-11-30 |
 | O6 | The metadata sits in the page's Astro props, an internal format of the site, not a public contract. A site change could break the parse. | flag | spec p1 | user | Accepted risk | The e2e test checks the fields of `kijang_emas_daily` on each push. When find-dataset's weekly job exists, it also explains all 215. A break shows as the error "Could not read the metadata for ...". 2026-11-30 |
+| O7 | The notes table did not cover a dataset that is both discontinued and pending. The one discontinued dataset, `liquidity_framework_monthly`, is both. | flag | build | user | Decided alone | Chose: the note gives both sentences, the discontinued one first: "BNM no longer updates this dataset. Its last observation is May 2015. BNM has not published the methodology for this dataset yet." Scenario 3's test checks that the note starts with the discontinued sentence. Other: the discontinued sentence only. Undo: drop the pending sentence for a discontinued dataset in `metadata.explain()`. 2026-11-30 |
+| O8 | The Risks table said the tests pick any pending and any discontinued dataset from the live catalogue. Only explain tells either state, so that costs 215 page reads for each run. | flag | build | user | Decided alone | Chose: test `auction_results` and `liquidity_framework_monthly`, and skip when their state changes. Other: explain the whole catalogue to pick them. Undo: pick them in a fixture in `tests/test_metadata.py`. 2026-11-30 |
 
 _Never delete this section or its rows. See references/ledger.md._
 
