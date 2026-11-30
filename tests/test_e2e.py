@@ -37,6 +37,21 @@ async def test_stdio_read(server):
     assert '"source": "Source: Bank Negara Malaysia"' in result.content[0].text
 
 
+async def test_stdio_filtered_read(server):
+    async with Client(server) as client:
+        result = await client.call_tool(
+            "read_dataset", {"slug": "kijang_emas_daily", "start_date": "2026-11", "filters": {"weight": "one_oz"}}
+        )
+
+    assert not result.is_error
+    data = result.structured_content
+    assert data["matched_rows"] == 20
+    assert len(data["rows"]) == 20
+    assert data["rows"][0][:2] == ["2026-11-02", "one_oz"]
+    assert data["rows"][-1] == ["2026-11-30", "one_oz", 16116.0, 15489.0]
+    assert data["source"] == "Source: Bank Negara Malaysia"
+
+
 async def test_stdio_errors(server):
     async with Client(server) as client:
         unknown = await client.call_tool("read_dataset", {"slug": "fx_turnover_weekly"})

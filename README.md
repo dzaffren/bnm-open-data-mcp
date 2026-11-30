@@ -44,7 +44,7 @@ No API key is needed. The first start downloads about 50 MB, mostly `pyarrow`. O
 ## Tools
 
 - `find_dataset`: datasets that match your words, such as `international reserves`, with each slug, title, frequency and dates. With no words, it lists the 35 catalogue sections.
-- `read_dataset`: the newest rows of one dataset by its slug, such as `fx_turnover_daily`, with its name, URL and latest data date.
+- `read_dataset`: the newest rows of one dataset by its slug, such as `fx_turnover_daily`, with its name, URL and latest data date. Give `start_date` and `end_date` (`YYYY`, `YYYY-MM` or `YYYY-MM-DD`) and `filters`, such as `{"weight": "one_oz"}`, to read only the rows you need.
 
 ## Source
 
