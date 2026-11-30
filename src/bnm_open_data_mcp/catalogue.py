@@ -6,6 +6,7 @@ from html.parser import HTMLParser
 from bnm_open_data_mcp import bnm
 
 DEFAULT_LIMIT = 10
+MAX_LIMIT = 50
 
 _WORD = re.compile(r"[^\W_]+")
 
@@ -39,13 +40,23 @@ async def find(query: str, limit: int = DEFAULT_LIMIT) -> dict:
             title = _words(row["data-title"])
             ranked.append((-sum(_starts(word, title) for word in words), row))
     ranked.sort(key=lambda hit: hit[0])
-    matches = [_match(row) for _, row in ranked]
+    shown = min(limit, MAX_LIMIT)
+    matches = [_match(row) for _, row in ranked[:shown]]
+    total = len(ranked)
+    truncated = total > len(matches)
+    note = f"{total} datasets match."
+    if truncated:
+        note = f"Showing {len(matches)} of {total} matches."
+        if shown < MAX_LIMIT:
+            note += f" Ask for up to {MAX_LIMIT} with limit."
+    if limit > MAX_LIMIT:
+        note = f"Asked for {limit:,} matches; the cap is {MAX_LIMIT}. {note}"
     return {
         "query": query,
-        "total_matches": len(matches),
+        "total_matches": total,
         "returned": len(matches),
-        "truncated": False,
-        "note": f"{len(matches)} datasets match.",
+        "truncated": truncated,
+        "note": note,
         "datasets": matches,
         "source": bnm.SOURCE,
         "terms_url": bnm.TERMS_URL,

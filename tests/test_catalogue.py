@@ -46,3 +46,30 @@ async def test_undated():
     match = next(m for m in result["datasets"] if m["slug"] == "bond_ratings")
     assert match["first_date"] == "not dated"
     assert match["latest_date"] == "not dated"
+
+
+async def test_cap():
+    result = await catalogue.find("islamic")
+
+    total = result["total_matches"]
+    assert total >= 35
+    assert result["returned"] == len(result["datasets"]) == 10
+    assert result["truncated"] is True
+    assert result["note"] == f"Showing 10 of {total} matches. Ask for up to 50 with limit."
+
+
+async def test_limit_over_cap():
+    result = await catalogue.find("monthly", limit=80)
+
+    total = result["total_matches"]
+    assert total > 50
+    assert result["returned"] == len(result["datasets"]) == 50
+    assert result["note"] == f"Asked for 80 matches; the cap is 50. Showing 50 of {total} matches."
+
+
+async def test_title_hits_first():
+    result = await catalogue.find("islamic", limit=50)
+
+    in_title = ["islamic" in m["title"].lower() for m in result["datasets"]]
+    assert in_title == sorted(in_title, reverse=True)
+    assert True in in_title and False in in_title
