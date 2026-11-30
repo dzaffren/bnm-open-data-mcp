@@ -27,9 +27,13 @@ Anyone can ask an LLM about any data.bnm.gov.my dataset and get an answer that c
 Done when:
 
 1. **Full catalogue.** Every dataset in the data.bnm.gov.my catalogue can be read through the MCP.
+   Owed by find-dataset.
 2. **Cites the source.** Each tool result carries the dataset name, its data.bnm.gov.my URL and its latest data date.
+   Met 2026-11-30 by read-dataset: test_stdio_read runs the built package and gets the dataset name, its data.bnm.gov.my URL, its latest data date and the source line.
 3. **One-line install.** A new user adds it to Claude Code with one command and no API key, and the first question works.
+   Owed by find-dataset.
 4. **In the registry.** It is listed in the official MCP Registry and installs from there.
+   Owed by registry-listing.
 
 ## Problem
 
