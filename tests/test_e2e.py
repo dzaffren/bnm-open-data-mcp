@@ -81,3 +81,19 @@ async def test_stdio_find_then_read(server):
     assert not read.is_error
     assert read.structured_content["dataset"]["name"] == first["title"]
     assert read.structured_content["source"] == "Source: Bank Negara Malaysia"
+
+
+async def test_stdio_explain(server):
+    async with Client(server) as client:
+        tools = await client.list_tools()
+        tool = next(t for t in tools.tools if t.name == "explain_dataset")
+        assert tool.annotations.read_only_hint is True
+        assert tool.annotations.open_world_hint is True
+
+        result = await client.call_tool("explain_dataset", {"slug": "kijang_emas_daily"})
+
+    assert not result.is_error
+    data = result.structured_content
+    assert [field["name"] for field in data["fields"]] == ["date", "weight", "selling", "buying"]
+    assert data["source"] == "Source: Bank Negara Malaysia"
+    assert '"source": "Source: Bank Negara Malaysia"' in result.content[0].text

@@ -9,7 +9,7 @@ from mcp.server.mcpserver import MCPServer
 from mcp.types import CallToolResult, TextContent, ToolAnnotations
 from pydantic import Field
 
-from bnm_open_data_mcp import bnm, catalogue
+from bnm_open_data_mcp import bnm, catalogue, metadata
 
 READ_ONLY = ToolAnnotations(readOnlyHint=True, openWorldHint=True)
 
@@ -35,7 +35,7 @@ def _error(error: bnm.BnmError) -> CallToolResult:
         "kijang_emas_daily. To narrow the rows, give start_date and end_date as YYYY, YYYY-MM or YYYY-MM-DD, and "
         'filters as column names and values, such as {"weight": "one_oz"}. Returns up to 1,000 of the newest '
         "matching rows, newest last, with the dataset name, URL, latest data date and counts. When you use these "
-        'figures, say "Source: Bank Negara Malaysia".'
+        'figures, say "Source: Bank Negara Malaysia". Call explain_dataset to learn what each column means and its unit.'
     ),
     annotations=READ_ONLY,
 )
@@ -97,6 +97,31 @@ async def find_dataset(
     found = f"matches={result['total_matches']}" if "datasets" in result else f"sections={len(result['sections'])}"
     print(
         f"find_dataset query={json.dumps(query, ensure_ascii=False)} {found} "
+        f"ms={round((time.monotonic() - start) * 1000)}",
+        file=sys.stderr,
+    )
+    return _ok(result)
+
+
+@mcp.tool(
+    description=(
+        "Explain one Bank Negara Malaysia dataset from data.bnm.gov.my: what each column means, its unit and its "
+        "codes, how BNM compiles the data, and when it is next updated. Give its slug, such as kijang_emas_daily. "
+        "Call it before you read a dataset whose columns or units you don't know."
+    ),
+    annotations=READ_ONLY,
+)
+async def explain_dataset(
+    slug: Annotated[str, Field(description="The dataset slug, such as kijang_emas_daily.")],
+) -> Result:
+    start = time.monotonic()
+    try:
+        result = await metadata.explain(slug)
+    except bnm.BnmError as e:
+        return _error(e)
+    print(
+        f"explain_dataset slug={slug} fields={len(result['fields'])} "
+        f"bytes={len(json.dumps(result, ensure_ascii=False).encode())} "
         f"ms={round((time.monotonic() - start) * 1000)}",
         file=sys.stderr,
     )
