@@ -31,9 +31,9 @@ Done when:
 2. **Cites the source.** Each tool result carries the dataset name, its data.bnm.gov.my URL and its latest data date.
    Met 2026-11-30 by read-dataset: test_stdio_read runs the built package and gets the dataset name, its data.bnm.gov.my URL, its latest data date and the source line.
 3. **One-line install.** A new user adds it to Claude Code with one command and no API key, and the first question works.
-   Owed by filter-rows. Not met at registry-listing on 2026-11-30: the first release runs after this merge.
+   Owed by explain-dataset. Not met at filter-rows on 2026-11-30: nothing is on PyPI, because publishing is parked.
 4. **In the registry.** It is listed in the official MCP Registry and installs from there.
-   Owed by filter-rows. Not met at registry-listing on 2026-11-30: the first release runs after this merge.
+   Owed by explain-dataset. Not met at filter-rows on 2026-11-30: the server is not in the MCP Registry, because publishing is parked.
 
 ## Problem
 
