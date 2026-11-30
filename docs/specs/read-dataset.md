@@ -356,8 +356,8 @@ Recorded as D1, D2, D3, D4, D5, D6.
 
 2026-11-30 · 4 raw findings, 2 survived, 2 fixed, 1 lead needs validation.
 
-- correctness · `src/bnm_open_data_mcp/bnm.py:47` · `check_slug` uses `fullmatch`, so a slug with a trailing newline gets the "No dataset named" error · `e4e604c`
-- A03 Software Supply Chain Failures · `pyproject.toml:8` · version ranges on `httpx2` and `pyarrow` · `4e3cf02`
+- correctness · `src/bnm_open_data_mcp/bnm.py:47` · `check_slug` uses `fullmatch`, so a slug with a trailing newline gets the "No dataset named" error · `ece6002`
+- A03 Software Supply Chain Failures · `pyproject.toml:8` · version ranges on `httpx2` and `pyarrow` · `9a81644`
 - needs validation · `.github/workflows/publish.yml:11` · whether the GitHub repo will be private, since the job gives `actions/checkout` no `contents: read` · after the repo exists, run `gh repo view --json visibility`
 
 ## Open items
