@@ -1,6 +1,6 @@
 # read-dataset
 
-**Version:** v1 · **Status:** Draft · **Type:** Skeleton · **Project type:** API
+**Version:** v1 · **Status:** Refined · **Type:** Skeleton · **Project type:** API
 
 **Shape doc:** docs/specs/bnm-open-data/shape.md
 **Depends on:** None
@@ -9,23 +9,21 @@ An LLM client reads the latest rows of any data.bnm.gov.my dataset by its slug, 
 
 ## Brief
 
-_Updated 2026-11-30 by /spec read-dataset pause 2._
+_Updated 2026-11-30 by /spec read-dataset pause 3._
 
 **Where we are**
 
-- Pause 1 is approved. The terms question is resolved (O3).
-- Pause 2 is written: one tool, `read_dataset`, with its input, its result and its two errors.
-- The MCP Python SDK is now v2.3.0, where `FastMCP` is renamed `MCPServer`. The plan uses v2.
-- 10 open items: 7 resolved, 3 open (O8, O9, O10).
+- Pause 2 is approved. Rows go as column names plus value lists, with the page description (O8, O9, O10).
+- Pause 3 is written: the technical plan, in one part of the build (chunk).
+- Checked all 215 Parquet files: 212 dated files are sorted oldest first, and every row count matches the CSV.
+- 12 open items: 10 resolved, 2 accepted risk, 0 open.
+- 6 decisions are drafted for `DECISIONS.md`.
 
 **Your call**
 
-- Rows as column names plus value lists, or as one object per row (O8). `detail only`
-- Put the page's one-sentence description in each result (O9). `fits Done when 2`
-- Reject a limit below 1, or raise it to 1 (O10). `detail only`
-- Approve pause 2. `detail only`
+- None. Running `/build read-dataset` approves the plan and the 6 decisions.
 
-**Next:** Answer the 3 questions, then approve pause 2.
+**Next:** `/build read-dataset`
 
 ## Goal
 
@@ -218,6 +216,173 @@ On 30 November 2026, Nadia asks Claude for the latest daily FX turnover.
 | data.bnm.gov.my has no dataset with that slug | `No dataset named fx_turnover_weekly on data.bnm.gov.my.` |
 | data.bnm.gov.my gives no answer in 30 s, or answers with a 5xx | `data.bnm.gov.my did not answer.` |
 
+## Technical plan
+
+### Approach
+
+The tool gets two files from data.bnm.gov.my at the same time: the dataset page, for the name and description, and the Parquet file, for the rows. It reads the row count from the Parquet metadata, then decodes only the last row groups that hold the newest rows. The server runs over stdio, and `uvx bnm-open-data-mcp` starts it.
+
+Relies on: Python and the MCP SDK v2 (D1); Parquet, not CSV (D2); fresh fetch, no cache (D3); a live e2e test (D4); PyPI as `bnm-open-data-mcp` (D5); rows as lists (D6).
+
+```mermaid
+flowchart TB
+    subgraph client["user's machine"]
+        CC[Claude Code] -- "stdio: tools/call read_dataset" --> S["server.py: MCPServer"]
+        S -- "slug, limit" --> B["bnm.py: read_dataset()"]
+    end
+    subgraph bnm["data.bnm.gov.my (Cloudflare)"]
+        PG["/data-catalogue/{slug}"]
+        PQ["/dataset/{slug}.parquet"]
+    end
+    B -- "GET page" --> PG
+    B -- "GET file" --> PQ
+    PG -- "title, meta description" --> B
+    PQ -- "Parquet bytes" --> B
+```
+
+```mermaid
+sequenceDiagram
+    participant C as Claude Code
+    participant S as server.py
+    participant B as bnm.py
+    participant W as data.bnm.gov.my
+    C->>S: tools/call read_dataset(fx_turnover_daily)
+    S->>B: read_dataset("fx_turnover_daily", 100)
+    par same time
+        B->>W: GET /data-catalogue/fx_turnover_daily
+        W-->>B: 200, HTML
+    and
+        B->>W: GET /dataset/fx_turnover_daily.parquet
+        W-->>B: 200, 30 KB
+    end
+    B->>B: num_rows 2,913, read last row group, slice 100
+    B-->>S: dict
+    S-->>C: structured content + JSON text
+```
+
+The call for `fx_turnover_daily` makes two requests and one small decode.
+
+1. Claude Code sends `tools/call` for `read_dataset` over stdio.
+2. `server.py` passes the slug and the limit to `bnm.read_dataset()`.
+3. `bnm.py` gets the dataset page and the 30 KB Parquet file at the same time.
+4. It reads 2,913 rows from the metadata, decodes the last row group, and keeps the newest 100.
+5. It takes the name and the description from the page's `<title>` and `<meta name="description">`.
+6. `server.py` returns the dict as structured content, and as JSON text.
+
+**Like:** asking for a book's back pages and its cover at the same desk, at the same time.
+
+**Where it stops:** a desk clerk hands over the whole book. Here only the last row groups are decoded, so a 2.47M-row dataset still answers in 0.08 s.
+
+### Changes
+
+| File | What changes | Why |
+| --- | --- | --- |
+| `pyproject.toml` | New. Name `bnm-open-data-mcp`, version 0.1.0, Python >=3.10, `uv_build` backend, script `bnm-open-data-mcp = "bnm_open_data_mcp.server:main"`. Dependencies: `mcp>=2.3,<3`, `pyarrow`, `httpx2`. Dev group: `pytest`. | Scenario 5: `uvx bnm-open-data-mcp` runs the script. |
+| `uv.lock` | New, from `uv lock`. | Exact versions in CI. |
+| `src/bnm_open_data_mcp/__init__.py` | New, empty. | Package root. |
+| `src/bnm_open_data_mcp/bnm.py` | New. `read_dataset(slug, limit)`: gets the page and the Parquet file at the same time, with a 30 s timeout. 404 on the page gives `DatasetNotFound`. A timeout or 5xx gives `SiteDown`. It reads the newest rows from the last row groups, works out `latest_data_date`, `truncated` and `note`, and adds the source line and terms URL. | Scenarios 1 to 4. |
+| `src/bnm_open_data_mcp/server.py` | New. One `MCPServer`, one tool `read_dataset` with the description, input schema (`limit` whole number, at least 1) and annotations from the Interface. It maps `DatasetNotFound` and `SiteDown` to an `is_error` result with the two error lines. `main()` runs stdio. | Scenarios 1 to 5, and the Interface contract. |
+| `tests/test_bnm.py` | New. Tests of `bnm.py` against the live site for scenarios 1 to 3 and the unknown slug. One test with a mock transport that times out, for the site-down error. | Scenarios 1 to 4. |
+| `tests/test_e2e.py` | New. Builds the wheel with `uv build`, starts it with `uvx --from dist/<wheel> bnm-open-data-mcp` over stdio through the SDK client, lists tools, and calls `read_dataset` for `fx_turnover_daily`. | The e2e test. Scenario 5 up to the install. |
+| `.github/workflows/ci.yml` | New. On each push: set up uv, `uv sync --locked`, `uv run pytest`, on Python 3.10 and 3.13. | CI. |
+| `.github/workflows/publish.yml` | New. On a tag `v*`: `uv build`, then publish to PyPI with trusted publishing. It does nothing until you set up the PyPI publisher (O11). | Scenario 5 after /ship. |
+| `README.md` | Add, outside the zuko block: the install command, "Source: Bank Negara Malaysia" with the terms link, a line that the project is not affiliated with or endorsed by BNM, and a note that the first start downloads about 50 MB (O12). | The terms of use (O3), and the first-run download (O12). |
+| `.gitignore` | New. `.venv/`, `dist/`, `__pycache__/`, `.pytest_cache/`. | Keep build output out of git. |
+
+Reusing: nothing yet, since the repo is empty. `httpx2` and `anyio` come with the MCP SDK. The async tests use anyio's pytest plugin, which the SDK installs (`anyio>=4.9`).
+
+### Earn-it
+
+| Added | Triggered by |
+| --- | --- |
+| `pyarrow` | Scenario 2. The largest CSV is 225 MB and takes 23 s to download. Its Parquet file is 2.8 MB and takes 0.4 s. |
+| `httpx2` as a direct dependency | Each scenario fetches over HTTP. The SDK already installs it, so it costs no extra download. |
+| The page fetch | Done when 2 needs the dataset name. Only the page has it. |
+| `publish.yml` | Scenario 5 needs the package on PyPI. |
+| The mock-transport test | Scenario 4's timeout can't be made to happen on the live site. |
+
+No cache, no retry, no config file and no lint tool. No scenario asks for them.
+
+### Non-functionals
+
+|                      |                                                                               |
+| -------------------- | ----------------------------------------------------------------------------- |
+| **Load**             | One user's LLM calls, a few times a minute at most. Each call makes 2 requests to data.bnm.gov.my. |
+| **Breaks first**     | Memory on the widest files. The newest 1,000 rows of `bond_trades_daily` peak at 257 MB and 0.16 s. At 10 times the rows, decode the last row group in batches. |
+| **Security surface** | Local process only, called by the user's own client. It trusts nothing from the caller: the slug must match `^[a-z0-9_]+$` before it goes into a URL. No secrets. It stores nothing. |
+| **Proof it works**   | CI's e2e test passes against the live site. On each call, one line to stderr: `read_dataset slug=fx_turnover_daily rows=100 total=2913 ms=410`. |
+| **Rollout**          | No flag: a new package with no users yet. Rollback: yank the release on PyPI, and users pin the earlier version. |
+
+### Test plan
+
+| Scenario | Test | Command | Point |
+| -------- | ---- | ------- | ----- |
+| Read the latest rows of a small dataset | `tests/test_bnm.py::test_small_dataset` | `uv run pytest tests/test_bnm.py -k small` | 2 |
+| Read a large dataset that has more rows than the cap | `tests/test_bnm.py::test_cap` | `uv run pytest tests/test_bnm.py -k cap` | 2 |
+| Read a dataset with no date column | `tests/test_bnm.py::test_undated` | `uv run pytest tests/test_bnm.py -k undated` | 2 |
+| A read that fails: unknown slug | `tests/test_bnm.py::test_unknown_slug` | `uv run pytest tests/test_bnm.py -k unknown` | — |
+| A read that fails: no answer in 30 s | `tests/test_bnm.py::test_site_down` | `uv run pytest tests/test_bnm.py -k site_down` | — |
+| Install with one command and read | `tests/test_e2e.py::test_stdio_read`, then by hand after the release | `uv run pytest tests/test_e2e.py` | 3 |
+
+**E2E:** `tests/test_e2e.py::test_stdio_read`. It builds the wheel, starts it through `uvx` over stdio, and reads `fx_turnover_daily`. It checks the name, the URL, a date in 2026 or later, and the source line.
+
+### Chunks
+
+One part of the build (chunk) holds all 11 small new files, in one package.
+
+### Risks
+
+| Risk | Mitigation |
+| --- | --- |
+| BNM changes the page's `<title>` format, and the name comes back wrong. | The e2e test checks the exact name of `fx_turnover_daily`. CI fails on the next push. |
+| The live tests fail when data.bnm.gov.my is down, not when the code is wrong. | Accepted at pause 1 (D4). The failure message names the site, so a rerun tells the two apart. |
+| A future file is not sorted oldest first, so the newest rows are wrong. | All 212 dated files are sorted today. `latest_data_date` uses the column maximum, not the last row, so the date stays right. |
+| The first `uvx` start is slow on a slow line. | Accepted (O12). The README gives the size and a command to install it ahead of time. |
+
+### Decisions to record
+
+## D1 · 2026-11-30 · Python and the official MCP SDK v2
+
+Why: uv is already installed, a `uvx` install needs no Node, and Python reads Parquet well. The SDK is at 2.3.0, where `FastMCP` is now `MCPServer`.
+Rejected: TypeScript (needs Node on the user's machine, weaker Parquet support), Go (no one-command install from a package index).
+Source: specs/read-dataset.md
+Status: active
+
+## D2 · 2026-11-30 · Read Parquet files, not CSV
+
+Why: the largest CSV is 225 MB and takes 23 s to download. Its Parquet file is 2.8 MB and takes 0.4 s, and its metadata gives the row count without a full decode.
+Rejected: CSV (225 MB and 23 s for the largest dataset).
+Source: specs/read-dataset.md
+Status: active
+
+## D3 · 2026-11-30 · Fetch fresh on each call, with no cache
+
+Why: the worst call takes about 2 s, the data stays current, and there is nothing on disk to manage.
+Rejected: in-memory cache (data can go stale, and no scenario needs it).
+Source: specs/read-dataset.md
+Status: active
+
+## D4 · 2026-11-30 · The e2e test calls the live data.bnm.gov.my
+
+Why: a test against the live site catches BNM changing its files or pages, which is the main way this server breaks.
+Rejected: saved offline copies (never flaky, but blind to BNM changes).
+Source: specs/read-dataset.md
+Status: active
+
+## D5 · 2026-11-30 · Publish to PyPI as bnm-open-data-mcp
+
+Why: the name says that it reads the open data portal, matches the repo, and was free on PyPI on 2026-11-30. It does not say "official", as the BNM terms forbid implied endorsement.
+Rejected: bnm-mcp (clashes with two GitHub projects), bnm-data-mcp (less clear about the source).
+Source: specs/read-dataset.md
+Status: active
+
+## D6 · 2026-11-30 · Send rows as column names plus value lists
+
+Why: lists are 36% smaller than objects for 100 rows of `fx_turnover_daily`, and 41% smaller on a wide dataset.
+Rejected: one object per row (36% to 41% bigger).
+Source: specs/read-dataset.md
+Status: active
+
 ## Open items
 
 | ID | What | Type | Raised at | Owner | Status | Answer |
@@ -232,6 +397,8 @@ On 30 November 2026, Nadia asks Claude for the latest daily FX turnover.
 | O8 | Send rows as column names plus value lists, or as one object per row? Lists are 36% smaller for 100 rows of `fx_turnover_daily`, and 41% smaller on a wide dataset. | question | spec p2 | user | Resolved | Column names plus value lists. 2026-11-30 |
 | O9 | Put the dataset page's one-sentence description in each result? For `fx_turnover_daily` it gives the unit: "in US dollars". | question | spec p2 | user | Resolved | Yes, as `dataset.description`. 2026-11-30 |
 | O10 | A limit below 1, or not a whole number: reject it, or raise it to 1? | question | spec p2 | user | Resolved | Reject it. The schema sets a whole number of at least 1. 2026-11-30 |
+| O11 | Publishing needs a GitHub repo and a PyPI trusted publisher that only the user can set up | flag | spec p3 | user | Accepted risk | /build adds the publish workflow, and the e2e test runs the built wheel. At /ship the user creates both, we tag v0.1.0, and scenario 5 is checked by hand. 2026-11-30 |
+| O12 | On first run, uvx downloads pyarrow (29 to 55 MB). That took 3.8 s here, but a slow line could pass a client's start timeout. | flag | spec p3 | user | Accepted risk | The README gives the size and a command to install it ahead of time. Later starts use the uv cache. 2026-11-30 |
 
 _Never delete this section or its rows. See references/ledger.md._
 
@@ -245,4 +412,9 @@ _Never delete this section or its rows. See references/ledger.md._
 - **CI** — continuous integration, which runs the tests on each push.
 - **GitHub Actions** — GitHub's built-in CI service.
 - **pytest** — the standard Python test runner.
+- **Parquet** — a compact file format that stores a table by column. A reader can decode only the part it needs.
+- **Row group** — one block of rows inside a Parquet file. Each file here has 1 to 3.
+- **pyarrow** — the standard Python library for reading Parquet files.
+- **Trusted publishing** — PyPI accepts a release from a named GitHub workflow, so no PyPI token is stored.
+- **Wheel** — the built, ready-to-install form of a Python package.
 - **e2e** — end-to-end: one test that walks the whole slice as a user would.
