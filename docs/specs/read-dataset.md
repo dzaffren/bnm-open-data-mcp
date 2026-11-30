@@ -9,21 +9,23 @@ An LLM client reads the latest rows of any data.bnm.gov.my dataset by its slug, 
 
 ## Brief
 
-_Updated 2026-11-30 by /spec read-dataset pause 1._
+_Updated 2026-11-30 by /spec read-dataset pause 2._
 
 **Where we are**
 
-- Pause 1 is written: scope and acceptance.
-- The stack is chosen: Python 3.10+, the official MCP SDK, uv, PyPI as `bnm-open-data-mcp`, GitHub Actions and pytest.
-- 5 scenarios. The slice test passes.
-- 7 open items: 6 resolved, 1 open: what the BNM terms of use require (O3).
+- Pause 1 is approved. The terms question is resolved (O3).
+- Pause 2 is written: one tool, `read_dataset`, with its input, its result and its two errors.
+- The MCP Python SDK is now v2.3.0, where `FastMCP` is renamed `MCPServer`. The plan uses v2.
+- 10 open items: 7 resolved, 3 open (O8, O9, O10).
 
 **Your call**
 
-- Confirm what the BNM terms of use require (O3). `fits Done when 2`
-- Approve pause 1. `detail only`
+- Rows as column names plus value lists, or as one object per row (O8). `detail only`
+- Put the page's one-sentence description in each result (O9). `fits Done when 2`
+- Reject a limit below 1, or raise it to 1 (O10). `detail only`
+- Approve pause 2. `detail only`
 
-**Next:** Answer the terms question (O3), then approve pause 1.
+**Next:** Answer the 3 questions, then approve pause 2.
 
 ## Goal
 
@@ -141,6 +143,81 @@ Scenario: Install with one command and read
 - A hosted remote URL: not doing (shape O4).
 - A cache of downloaded files: not doing for now (O7).
 
+## Interface
+
+The server has one MCP tool. The tool only reads, so it is marked read-only.
+
+```mermaid
+flowchart LR
+    C[Claude] -- "slug, limit" --> T["read_dataset"]
+    T -- "dataset, latest_data_date, rows, source" --> C
+    T -- "is_error + message" --> C
+```
+
+Claude sends a slug and an optional limit, and it gets one structured result back, or an error message.
+
+On 30 November 2026, Nadia asks Claude for the latest daily FX turnover.
+
+1. Claude calls `read_dataset` with `slug: "fx_turnover_daily"` and no limit.
+2. The tool returns the newest 100 of 2,913 rows, the name "Daily Foreign Exchange Market Turnover", and the date 2026-11-27.
+3. The result carries "Source: Bank Negara Malaysia" and the terms link.
+4. Claude tells Nadia the figure for 2026-11-27 and cites BNM.
+
+**Like:** asking a librarian for the last page of a named record book, with a stamp that says where it came from.
+
+**Where it stops:** a librarian can read the whole book to you. This tool stops at 1,000 rows and says that more exist.
+
+### Tool: `read_dataset`
+
+**Annotations:** `readOnlyHint: true`, `openWorldHint: true`
+
+**Description** (the text the LLM reads):
+
+> Read the newest rows of one Bank Negara Malaysia dataset from data.bnm.gov.my. Give its slug, the last part of its data catalogue URL, such as fx_turnover_daily. Returns up to 1,000 rows, newest last, with the dataset name, URL, latest data date and total row count. When you use these figures, say "Source: Bank Negara Malaysia".
+
+**Input:**
+
+| Field | Type | Required | Rule |
+| --- | --- | --- | --- |
+| `slug` | string | yes | The dataset slug, such as `fx_turnover_daily`. |
+| `limit` | integer | no | Default 100. A whole number of at least 1, or the call is rejected. A value over 1,000 becomes 1,000, and the note says so. |
+
+**Result** (structured content, with the same JSON as text for clients that read only text):
+
+```json
+{
+  "dataset": {
+    "slug": "fx_turnover_daily",
+    "name": "Daily Foreign Exchange Market Turnover",
+    "description": "Daily total turnover in the onshore ringgit foreign exchange market, in US dollars.",
+    "url": "https://data.bnm.gov.my/data-catalogue/fx_turnover_daily"
+  },
+  "latest_data_date": "2026-11-27",
+  "total_rows": 2913,
+  "returned_rows": 100,
+  "truncated": true,
+  "note": "Showing the newest 100 of 2,913 rows.",
+  "columns": ["date", "value"],
+  "rows": [["2026-07-07", 19290000000], ["2026-11-27", 20500000000]],
+  "source": "Source: Bank Negara Malaysia",
+  "terms_url": "https://data.bnm.gov.my/terms-of-use"
+}
+```
+
+- `rows` is shown here with 2 of the 100 rows. Rows are oldest first, so the newest row is last.
+- `dataset.description` is the one-sentence description from the dataset page.
+- A date is an ISO string. A number stays a number. An empty cell is `null`.
+- `latest_data_date` is the newest value in the `date` column, or `"not dated"` when there is no `date` column.
+- `truncated` is `true` when `total_rows` is more than `returned_rows`.
+- `note` is a plain sentence for the LLM. With a limit of 5,000 on `indicative_yields_contributor_daily`, it says: "Asked for 5,000 rows; the cap is 1,000. Showing the newest 1,000 of 2,468,993 rows."
+
+**Errors** (a tool result with `is_error: true` and one line of text, so the LLM reads it):
+
+| When | Text |
+| --- | --- |
+| data.bnm.gov.my has no dataset with that slug | `No dataset named fx_turnover_weekly on data.bnm.gov.my.` |
+| data.bnm.gov.my gives no answer in 30 s, or answers with a 5xx | `data.bnm.gov.my did not answer.` |
+
 ## Open items
 
 | ID | What | Type | Raised at | Owner | Status | Answer |
@@ -152,6 +229,9 @@ Scenario: Install with one command and read
 | O5 | What happens on an unknown slug, or when data.bnm.gov.my is down or slow? | question | spec p1 | user | Resolved | A clear error and no retry. No answer in 30 s counts as down. 2026-11-30 |
 | O6 | A wide dataset has many rows per date, so 100 rows can show part of one day | question | spec p1 | user | Resolved | Return the last N rows in file order, the total row count and a truncated flag. filter-rows adds dates. 2026-11-30 |
 | O7 | Keep a local copy of downloaded files? | question | spec p1 | user | Resolved | No storage. Fetch fresh on each call. Add a cache only if it hurts. 2026-11-30 |
+| O8 | Send rows as column names plus value lists, or as one object per row? Lists are 36% smaller for 100 rows of `fx_turnover_daily`, and 41% smaller on a wide dataset. | question | spec p2 | user | Resolved | Column names plus value lists. 2026-11-30 |
+| O9 | Put the dataset page's one-sentence description in each result? For `fx_turnover_daily` it gives the unit: "in US dollars". | question | spec p2 | user | Resolved | Yes, as `dataset.description`. 2026-11-30 |
+| O10 | A limit below 1, or not a whole number: reject it, or raise it to 1? | question | spec p2 | user | Resolved | Reject it. The schema sets a whole number of at least 1. 2026-11-30 |
 
 _Never delete this section or its rows. See references/ledger.md._
 
