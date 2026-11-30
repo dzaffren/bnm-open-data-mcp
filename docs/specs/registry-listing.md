@@ -1,6 +1,6 @@
 # registry-listing
 
-**Version:** v1 · **Status:** Refined · **Type:** Feature · **Project type:** API
+**Version:** v1 · **Status:** Built · **Type:** Feature · **Project type:** API
 
 **Shape doc:** docs/specs/bnm-open-data/shape.md
 **Depends on:** read-dataset
@@ -9,21 +9,24 @@ Each release of `bnm-open-data-mcp` is listed in the official MCP Registry as `i
 
 ## Brief
 
-_Updated 2026-11-30 by /spec registry-listing pause 3._
+_Updated 2026-11-30 by /build registry-listing._
 
 **Where we are**
 
-- Pause 2 is approved: `server.json`, the README line and 4 messages.
-- Pause 3 is written: the technical plan, in one part of the build (chunk).
-- `mcp-publisher` v1.8.21 is the newest release, from 2026-11-27, with a Sigstore signature.
-- 5 open items: 4 resolved, 1 accepted risk, 0 open.
-- 4 decisions are drafted for `DECISIONS.md`.
+- Built on `feat/registry-listing`, on top of find-dataset: 5 scenarios, 28 fast tests pass on Python 3.10 and 3.14.
+- `server.json` passes its schema, and actionlint passes on all 5 workflows.
+- The listing check can run for real only after the first tag. It was proved against the existing `io.github.pipeworx-io/bnm-my` entry, and against a local 0.1.0 wheel.
+- Today `uv run pytest -m listing` fails with "io.github.dzaffren/bnm-open-data-mcp is not in the MCP Registry.", as expected before the first release.
+- The 4 decisions are recorded in `DECISIONS.md` (D11 to D14).
+- 3 choices were made without you (O6, O7, O8).
 
 **Your call**
 
-- None. Running `/build registry-listing` approves the plan and the 4 decisions.
+- The version check reads `version = "..."` with a regex, not `tomllib`, so it runs on Python 3.10 (O6). Undo: add `tomli` to the dev group and use it.
+- A missing entry costs a second GET, to tell "no such name" from "no such version" (O7). Undo: use one message for both, in `tests/test_listing.py`.
+- The version check also compares `packages[0].version`, and adds ", server.json package 0.1.0" to the message when only that differs (O8). Undo: drop the package check in `scripts/check_versions.py`.
 
-**Next:** `/build read-dataset` first, then `/build registry-listing`.
+**Next:** `/review registry-listing`
 
 ## Goal
 
@@ -255,7 +258,7 @@ One tag runs four steps in order. Any failed step stops the steps after it.
 | --- | --- | --- |
 | `server.json` | New, as the Interface shows. | Scenario 1. |
 | `README.md` | Add `<!-- mcp-name: io.github.dzaffren/bnm-open-data-mcp -->` on its own line, outside the zuko block. | Scenarios 1 and 4. |
-| `scripts/check_versions.py` | New. `check(tag, pyproject, server_json)` returns the mismatch message, or nothing. Run as a script, it prints the message and exits 1. It uses `tomllib` and `json`, from the standard library. | Scenario 3. |
+| `scripts/check_versions.py` | New. `check(tag, pyproject, server_json)` returns the mismatch message, or nothing. Run as a script, it prints the message and exits 1. It reads the `version` line with a regex, so it runs on Python 3.10 (O6), and uses `json`, from the standard library. | Scenario 3. |
 | `tests/test_release_meta.py` | New, fast, runs on each push. The README `mcp-name` line equals `server.json` `name`. `server.json` versions equal `pyproject.toml`. `check()` gives the exact message for a mismatch. | Scenarios 3 and 4. |
 | `tests/test_listing.py` | New, marked `listing`. Gets `/v0.1/servers/io.github.dzaffren%2Fbnm-open-data-mcp/versions/{v}`, with `v` from `LISTING_VERSION` or `latest`. Checks the title and the PyPI package. Starts `uvx --refresh bnm-open-data-mcp=={v}` over stdio, and calls `read_dataset` for `fx_turnover_daily`. Fails with the two registry messages from the Interface. | Scenarios 1, 2 and 5. |
 | `pyproject.toml` | Register the `listing` marker, and leave it out of the default run in `addopts`, next to any marker already there. | Pushes must not depend on the registry. |
@@ -327,6 +330,9 @@ Recorded as D11, D12, D13, D14.
 | O3 | Title and description, 100 characters each at most | question | spec p1 | user | Resolved | Title "BNM Open Data (unofficial)". Description "Search and read the 215 open datasets on data.bnm.gov.my. Not affiliated with Bank Negara Malaysia." (99 characters). 2026-11-30 |
 | O4 | The registry docs say it is in preview, and "breaking changes or data resets may occur". A reset would drop the listing. | flag | spec p1 | user | Accepted risk | A weekly check looks for the listing and fails when it is gone. The user then re-runs the publish from the manual button. 2026-11-30 |
 | O5 | No client is confirmed to install straight from the registry. How do we check "installs from there"? | question | spec p1 | user | Resolved | After each release, a check reads the registry entry, starts the package and version it names with `uvx`, and calls `read_dataset`. 2026-11-30 |
+| O6 | The plan said `check_versions.py` uses `tomllib`. CI runs Python 3.10, which has no `tomllib`. | flag | build | user | Decided alone | Chose: read the `version = "..."` line of `pyproject.toml` with a regex, with no new dependency. Other: `tomli` in the dev group. Undo: add `tomli`, and parse with it in `scripts/check_versions.py`. 2026-11-30 |
+| O7 | The registry answers 404 with the same body for an unknown name and for an unknown version, so one GET can't pick between the two messages in the Interface. | flag | build | user | Decided alone | Chose: on a 404, a second GET to `/v0.1/servers/{name}/versions` picks the message. Other: one message for both. Undo: drop the second GET in `tests/test_listing.py`. 2026-11-30 |
+| O8 | Scenario 3 compares the tag, `pyproject.toml` and the top-level `server.json` version. `packages[0].version` can differ on its own. | flag | build | user | Decided alone | Chose: check it too, and add ", server.json package 0.1.0" to the mismatch message when it differs. Other: check the top-level version only. Undo: drop the package check in `scripts/check_versions.py`. 2026-11-30 |
 
 _Never delete this section or its rows. See references/ledger.md._
 
