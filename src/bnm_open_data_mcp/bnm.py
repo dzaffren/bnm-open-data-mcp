@@ -2,12 +2,14 @@
 
 import asyncio
 import datetime
+import functools
 import html
 import io
 import math
 import re
 
 import httpx2
+import pyarrow as pa
 import pyarrow.compute as pc
 import pyarrow.parquet as pq
 
@@ -62,8 +64,24 @@ def dataset_url(slug: str) -> str:
     return f"{BASE_URL}/data-catalogue/{slug}"
 
 
-async def read_dataset(slug: str, limit: int = DEFAULT_LIMIT) -> dict:
+_PERIOD = re.compile(r"^(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?$")
+
+
+def parse_period(text: str, side: str) -> datetime.date:
+    year, month, day = (int(part) if part else None for part in _PERIOD.match(text).groups())
+    return datetime.date(year, month or 1, day or 1)
+
+
+async def read_dataset(
+    slug: str,
+    limit: int = DEFAULT_LIMIT,
+    start_date: str | None = None,
+    end_date: str | None = None,
+    filters: dict | None = None,
+) -> dict:
     check_slug(slug)
+    start = parse_period(start_date, "start") if start_date else None
+    end = None
     async with client() as http:
         responses = await asyncio.gather(
             get(http, f"/data-catalogue/{slug}"),
@@ -79,11 +97,20 @@ async def read_dataset(slug: str, limit: int = DEFAULT_LIMIT) -> dict:
 
     parquet = pq.ParquetFile(io.BytesIO(file.content))
     total = parquet.metadata.num_rows
-    table = _newest(parquet, min(limit, MAX_LIMIT))
+    narrowed = bool(start or end or filters)
+    if narrowed:
+        table, matched = select_rows(parquet, min(limit, MAX_LIMIT), start, end, filters or {})
+    else:
+        table, matched = _newest(parquet, min(limit, MAX_LIMIT)), total
     columns = table.column_names
     rows = [list(row) for row in zip(*(map(_cell, table.column(c).to_pylist()) for c in columns))]
-    truncated = total > len(rows)
-    note = f"Showing the newest {len(rows):,} of {total:,} rows." if truncated else f"Showing all {total:,} rows."
+    truncated = matched > len(rows)
+    if narrowed:
+        note = f"{matched:,} rows match the filters. Showing all {matched:,}."
+    elif truncated:
+        note = f"Showing the newest {len(rows):,} of {total:,} rows."
+    else:
+        note = f"Showing all {total:,} rows."
     if limit > MAX_LIMIT:
         note = f"Asked for {limit:,} rows; the cap is {MAX_LIMIT:,}. {note}"
     latest = "not dated"
@@ -97,7 +124,7 @@ async def read_dataset(slug: str, limit: int = DEFAULT_LIMIT) -> dict:
                 f" that starts on {newest.day} {newest:%B} {newest.year}."
             )
 
-    return {
+    result = {
         "dataset": {
             "slug": slug,
             "name": html.unescape(_TITLE.search(page.text).group(1).split(" | ")[0]),
@@ -106,14 +133,45 @@ async def read_dataset(slug: str, limit: int = DEFAULT_LIMIT) -> dict:
         },
         "latest_data_date": latest,
         "total_rows": total,
+        "matched_rows": matched,
         "returned_rows": len(rows),
         "truncated": truncated,
+        "range": {"start": start and start.isoformat(), "end": end and end.isoformat()},
+    }
+    if filters:
+        result["filters"] = filters
+    return result | {
         "note": note,
         "columns": columns,
         "rows": rows,
         "source": SOURCE,
         "terms_url": TERMS_URL,
     }
+
+
+def select_rows(parquet: pq.ParquetFile, limit: int, start, end, filters: dict):
+    found = parquet.read(columns=list(dict.fromkeys((["date"] if start or end else []) + list(filters))))
+    masks = []
+    if start:
+        masks.append(pc.greater_equal(found.column("date"), start))
+    for name, wanted in filters.items():
+        column = found.column(name)
+        values = [str(value) for value in (wanted if isinstance(wanted, list) else [wanted])]
+        if pa.types.is_string(column.type) or pa.types.is_large_string(column.type):
+            masks.append(pc.is_in(pc.utf8_lower(column), value_set=pa.array([value.lower() for value in values])))
+    matches = pc.indices_nonzero(functools.reduce(pc.and_, masks)).to_pylist()
+    taken = matches[max(len(matches) - limit, 0) :]
+    if not taken:
+        return parquet.schema_arrow.empty_table(), len(matches)
+    groups, offset, first_offset = [], 0, None
+    for i in range(parquet.num_row_groups):
+        size = parquet.metadata.row_group(i).num_rows
+        if offset + size > taken[0] and offset <= taken[-1]:
+            groups.append(i)
+            first_offset = offset if first_offset is None else first_offset
+        offset += size
+    table = parquet.read_row_groups(groups)
+    return table.take([i - first_offset for i in taken]), len(matches)
 
 
 def _newest(parquet: pq.ParquetFile, limit: int):

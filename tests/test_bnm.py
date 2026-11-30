@@ -100,3 +100,18 @@ async def test_slug_with_trailing_newline_is_rejected(monkeypatch):
 
     with pytest.raises(bnm.DatasetNotFound, match=r"^No dataset named fx_turnover_daily\n on data\.bnm\.gov\.my\.$"):
         await bnm.read_dataset("fx_turnover_daily\n")
+
+
+async def test_series_over_period():
+    result = await bnm.read_dataset("kijang_emas_daily", start_date="2026-11", filters={"weight": "one_oz"})
+
+    assert result["matched_rows"] == 20
+    assert result["returned_rows"] == 20
+    assert result["truncated"] is False
+    assert result["total_rows"] >= 18783
+    assert result["rows"][0][:2] == ["2026-11-02", "one_oz"]
+    assert result["rows"][-1] == ["2026-11-30", "one_oz", 16116.0, 15489.0]
+    assert {row[1] for row in result["rows"]} == {"one_oz"}
+    assert result["range"] == {"start": "2026-11-01", "end": None}
+    assert result["filters"] == {"weight": "one_oz"}
+    assert result["note"] == "20 rows match the filters. Showing all 20."
