@@ -8,6 +8,7 @@ import math
 import re
 
 import httpx2
+import pyarrow.compute as pc
 import pyarrow.parquet as pq
 
 BASE_URL = "https://data.bnm.gov.my"
@@ -45,10 +46,16 @@ async def read_dataset(slug: str, limit: int = DEFAULT_LIMIT) -> dict:
     table = _newest(parquet, min(limit, MAX_LIMIT))
     columns = table.column_names
     rows = [list(row) for row in zip(*(map(_cell, table.column(c).to_pylist()) for c in columns))]
-    latest = max(parquet.read(columns=["date"]).column("date").to_pylist())
+    dates = parquet.read(columns=["date"]).column("date")
+    latest = pc.max(dates).as_py()
     note = f"Showing the newest {len(rows):,} of {total:,} rows."
     if limit > MAX_LIMIT:
         note = f"Asked for {limit:,} rows; the cap is {MAX_LIMIT:,}. {note}"
+    if pc.all(pc.equal(pc.day(dates), 1)).as_py():
+        note += (
+            f" Each row is dated the first day of its period, so {latest.isoformat()} is the period"
+            f" that starts on 1 {latest:%B} {latest.year}."
+        )
 
     return {
         "dataset": {

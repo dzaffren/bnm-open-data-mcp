@@ -35,3 +35,22 @@ async def test_cap():
     assert result["note"] == (
         f"Asked for 5,000 rows; the cap is 1,000. Showing the newest 1,000 of {result['total_rows']:,} rows."
     )
+
+
+async def test_period_note():
+    result = await bnm.read_dataset("external_reserves_monthly")
+
+    latest = result["latest_data_date"]
+    assert latest >= "2026-10-01"
+    assert latest.endswith("-01")
+    day = bnm.datetime.date.fromisoformat(latest)
+    assert result["note"].endswith(
+        f"Each row is dated the first day of its period, so {latest} is the period that starts on "
+        f"1 {day:%B} {day.year}."
+    )
+
+
+async def test_no_period_note_on_daily_data():
+    result = await bnm.read_dataset("fx_turnover_daily")
+
+    assert "first day of its period" not in result["note"]
