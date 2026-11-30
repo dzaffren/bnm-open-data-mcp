@@ -103,13 +103,15 @@ async def read_dataset(
     total = parquet.metadata.num_rows
     narrowed = bool(start or end or filters)
     if narrowed:
-        table, matched = select_rows(parquet, min(limit, MAX_LIMIT), start, end, filters or {})
+        table, matched, why = select_rows(parquet, min(limit, MAX_LIMIT), start, end, filters or {})
     else:
-        table, matched = _newest(parquet, min(limit, MAX_LIMIT)), total
+        table, matched, why = _newest(parquet, min(limit, MAX_LIMIT)), total, []
     columns = table.column_names
     rows = [list(row) for row in zip(*(map(_cell, table.column(c).to_pylist()) for c in columns))]
     truncated = matched > len(rows)
-    if narrowed:
+    if why:
+        note = " ".join(why)
+    elif narrowed:
         shown = f"the newest {len(rows):,}" if truncated else f"all {matched:,}"
         note = f"{matched:,} rows match the filters. Showing {shown}."
     elif truncated:
@@ -156,20 +158,26 @@ async def read_dataset(
 
 def select_rows(parquet: pq.ParquetFile, limit: int, start, end, filters: dict):
     found = parquet.read(columns=list(dict.fromkeys((["date"] if start or end else []) + list(filters))))
-    masks = []
-    if start:
-        masks.append(pc.greater_equal(found.column("date"), start))
-    if end:
-        masks.append(pc.less_equal(found.column("date"), end))
+    masks, why = [], []
     for name, wanted in filters.items():
-        column = found.column(name)
-        values = [str(value) for value in (wanted if isinstance(wanted, list) else [wanted])]
-        if pa.types.is_string(column.type) or pa.types.is_large_string(column.type):
-            masks.append(pc.is_in(pc.utf8_lower(column), value_set=pa.array([value.lower() for value in values])))
+        values = wanted if isinstance(wanted, list) else [wanted]
+        mask = _matching(found.column(name), values)
+        if not pc.any(mask).as_py():
+            why.append(_miss_note(name, values, found.column(name)))
+        masks.append(mask)
+    if start or end:
+        dates = found.column("date")
+        in_range = pc.and_(
+            pc.greater_equal(dates, start or datetime.date.min), pc.less_equal(dates, end or datetime.date.max)
+        )
+        if not pc.any(in_range).as_py():
+            span = f"from {start} to {end}" if start and end else f"from {start} on" if start else f"up to {end}"
+            why.append(f"No rows {span}. The dataset runs from {pc.min(dates).as_py()} to {pc.max(dates).as_py()}.")
+        masks.append(in_range)
     matches = pc.indices_nonzero(functools.reduce(pc.and_, masks)).to_pylist()
     taken = matches[max(len(matches) - limit, 0) :]
     if not taken:
-        return parquet.schema_arrow.empty_table(), len(matches)
+        return parquet.schema_arrow.empty_table(), len(matches), why
     groups, offset, first_offset = [], 0, None
     for i in range(parquet.num_row_groups):
         size = parquet.metadata.row_group(i).num_rows
@@ -178,7 +186,27 @@ def select_rows(parquet: pq.ParquetFile, limit: int, start, end, filters: dict):
             first_offset = offset if first_offset is None else first_offset
         offset += size
     table = parquet.read_row_groups(groups)
-    return table.take([i - first_offset for i in taken]), len(matches)
+    return table.take([i - first_offset for i in taken]), len(matches), why
+
+
+def _matching(column, values: list):
+    if pa.types.is_string(column.type) or pa.types.is_large_string(column.type):
+        return pc.is_in(pc.utf8_lower(column), value_set=pa.array([str(value).lower() for value in values]))
+    wanted = []
+    for value in values:
+        try:
+            wanted.append(pa.array([value]).cast(column.type))
+        except pa.ArrowException:
+            pass
+    return pc.is_in(column, value_set=pa.concat_arrays(wanted) if wanted else pa.array([], column.type))
+
+
+def _miss_note(name: str, values: list, column) -> str:
+    held = [str(_cell(value)) for value in pc.drop_null(pc.unique(column)).to_pylist()]
+    note = f"No row has {name} {' or '.join(map(str, values))}."
+    if len(held) <= 50:
+        return f"{note} {name} has these values: {', '.join(held)}."
+    return f"{note} {name} has {len(held):,} values. Read without this filter to see some."
 
 
 def _newest(parquet: pq.ParquetFile, limit: int):

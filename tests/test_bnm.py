@@ -156,3 +156,38 @@ async def test_range_over_cap():
     assert result["rows"][0][0] >= "2026-01-01"
     assert result["note"] == f"{matched:,} rows match the filters. Showing the newest 1,000."
     assert "filters" not in result
+
+
+async def test_filter_miss_lists_values():
+    result = await bnm.read_dataset("kijang_emas_daily", filters={"weight": "1oz"})
+
+    assert result["rows"] == []
+    assert result["matched_rows"] == 0
+    assert result["truncated"] is False
+    assert result["note"] == "No row has weight 1oz. weight has these values: one_oz, half_oz, quarter_oz."
+
+
+async def test_filter_miss_on_many_values():
+    result = await bnm.read_dataset("kijang_emas_daily", filters={"selling": 1})
+
+    assert result["rows"] == []
+    count = int(result["note"].split(" selling has ")[1].split(" values")[0].replace(",", ""))
+    assert count > 50
+    assert result["note"] == f"No row has selling 1. selling has {count:,} values. Read without this filter to see some."
+
+
+async def test_filter_on_number():
+    result = await bnm.read_dataset(
+        "kijang_emas_daily", start_date="2026-11", filters={"selling": [16116, "16798"], "weight": "ONE_OZ"}
+    )
+
+    assert [row[:3] for row in result["rows"]] == [["2026-11-02", "one_oz", 16798.0], ["2026-11-30", "one_oz", 16116.0]]
+
+
+async def test_empty_range():
+    result = await bnm.read_dataset("kijang_emas_daily", start_date="2030", end_date="2030")
+
+    assert result["rows"] == []
+    assert result["note"] == (
+        f"No rows from 2030-01-01 to 2030-12-31. The dataset runs from 2001-07-23 to {result['latest_data_date']}."
+    )
