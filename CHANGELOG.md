@@ -13,3 +13,4 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Find a dataset from the words of a question, such as "international reserves", or list the 35 catalogue sections, with `find_dataset`.
 - Find and install the server from the official MCP Registry, as `io.github.dzaffren/bnm-open-data-mcp`.
 - Read only the rows a question needs: give `read_dataset` a date range, such as `2026-11`, and column values, such as `{"weight": "one_oz"}`.
+- Learn what each column of a dataset means, its unit and its codes, and how BNM compiles it, with `explain_dataset`.

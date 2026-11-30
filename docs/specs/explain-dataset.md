@@ -1,6 +1,6 @@
 # explain-dataset
 
-**Version:** v1 · **Status:** Built · **Type:** Feature · **Project type:** API
+**Version:** v1 · **Status:** Shipped · **Type:** Feature · **Project type:** API
 
 **Shape doc:** docs/specs/bnm-open-data/shape.md
 **Depends on:** read-dataset
@@ -9,17 +9,18 @@ A new tool, `explain_dataset`, tells the LLM what each column of a dataset means
 
 ## Brief
 
-_Updated 2026-11-30 by /review explain-dataset._
+_Updated 2026-11-30 by /ship explain-dataset._
 
 **Where we are**
 
-- Reviewed: 1 raw finding, 0 survived. Clean. 72 fast tests pass with every earlier fix merged in, and the weekly full test reads and explains all 215 datasets.
+- Shipped: a third tool, `explain_dataset`, gives each column's meaning, unit and codes, and BNM's methodology.
+- Review was clean. No release: publishing stays parked.
 
 **Your call**
 
-- None from the review. The choices made without you at /build are in the open-items table, with how to undo each.
+- None. The choices made without you are O7 and O8 in the open-items table.
 
-**Next:** `/ship explain-dataset`
+**Next:** `/shape continue bnm-open-data`
 
 ## Goal
 
@@ -249,7 +250,7 @@ flowchart TB
         MD -- "GET, 30 s timeout" --> H["bnm.py: HTTP helper, slug check, errors"]
         MD -- "props attribute" --> DEC["metadata.py: decode_props()"]
     end
-    H -- "GET /data-catalogue/{slug}" --> W[data.bnm.gov.my]
+    H -- "GET /data-catalogue/slug" --> W[data.bnm.gov.my]
     W -- "HTML with astro-island props" --> H
 ```
 
