@@ -1,8 +1,13 @@
+from pathlib import Path
+
+import httpx2
 import pytest
 
 from bnm_open_data_mcp import bnm, metadata
 
 pytestmark = pytest.mark.anyio
+
+FIXTURES = Path(__file__).parent / "fixtures"
 
 
 async def test_explain():
@@ -59,6 +64,45 @@ async def test_discontinued():
     assert result["last_observation"] == "May 2015"
     assert result["next_update"] is None
     assert result["note"].startswith("BNM no longer updates this dataset. Its last observation is May 2015.")
+
+
+async def test_unknown_slug():
+    with pytest.raises(bnm.DatasetNotFound, match=r"^No dataset named fx_turnover_weekly on data\.bnm\.gov\.my\.$"):
+        await metadata.explain("fx_turnover_weekly")
+
+
+def _serve(monkeypatch, handler):
+    calls = []
+
+    def record(request):
+        calls.append(request.url.path)
+        return handler(request)
+
+    monkeypatch.setattr(
+        bnm, "client", lambda: httpx2.AsyncClient(base_url=bnm.BASE_URL, transport=httpx2.MockTransport(record))
+    )
+    return calls
+
+
+async def test_site_down(monkeypatch):
+    def time_out(request):
+        raise httpx2.ReadTimeout("no answer", request=request)
+
+    calls = _serve(monkeypatch, time_out)
+
+    with pytest.raises(bnm.SiteDown, match=r"^data\.bnm\.gov\.my did not answer\.$"):
+        await metadata.explain("kijang_emas_daily")
+    assert calls == ["/data-catalogue/kijang_emas_daily"]
+
+
+async def test_no_island(monkeypatch):
+    page = (FIXTURES / "no_island.html").read_text()
+    calls = _serve(monkeypatch, lambda request: httpx2.Response(200, text=page))
+
+    with pytest.raises(metadata.MetadataUnreadable, match=r"^Could not read the metadata for kijang_emas_daily\.$"):
+        await metadata.explain("kijang_emas_daily")
+    assert calls == ["/data-catalogue/kijang_emas_daily"]
+    assert issubclass(metadata.MetadataUnreadable, bnm.BnmError)
 
 
 def test_decode_props():

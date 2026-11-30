@@ -10,11 +10,24 @@ _CITE_KEYS = ("author", "title", "year", "url")
 _PENDING = "BNM has not published the methodology for this dataset yet."
 
 
+class MetadataUnreadable(bnm.BnmError):
+    def __init__(self, slug: str):
+        super().__init__(f"Could not read the metadata for {slug}.")
+
+
 async def explain(slug: str) -> dict:
     bnm.check_slug(slug)
     async with bnm.client() as http:
         page = await bnm.get(http, f"/data-catalogue/{slug}")
-    data = decode_props(find_island(page.text))["data"]
+    if page.status_code == 404:
+        raise bnm.DatasetNotFound(slug)
+    try:
+        return _result(slug, decode_props(find_island(page.text))["data"])
+    except (ValueError, TypeError, KeyError, AttributeError) as e:
+        raise MetadataUnreadable(slug) from e
+
+
+def _result(slug: str, data: dict) -> dict:
     discontinued = data["status"] == "discontinued"
     notes = []
     if discontinued:
