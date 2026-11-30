@@ -184,3 +184,17 @@ Why: 36 datasets have their methodology marked pending. A null field and a note 
 Rejected: leaving the field out (the LLM may not see that it is missing).
 Source: specs/explain-dataset.md
 Status: active
+
+## D27 · 2026-11-30 · Install from the GitHub zip of main
+
+Why: nothing is on PyPI while publishing is parked. The zip installs with only uv, and `git+https://` failed with "Git executable not found" on a machine without git. Tracking main means the README needs no edit on each merge.
+Rejected: `git+https://` (needs git), PyPI (publishing is parked), a pinned commit in the URL (a README edit on each merge).
+Source: specs/local-install.md
+Status: active
+
+## D28 · 2026-11-30 · Test the install from a zip of HEAD, not the live GitHub URL
+
+Why: GitHub's zip is a `git archive` of the commit. A `git archive` of HEAD tests the same install on the branch's own code, before the merge.
+Rejected: the live GitHub URL (it tests main, not the branch, and fails when GitHub is down).
+Source: specs/local-install.md
+Status: active
