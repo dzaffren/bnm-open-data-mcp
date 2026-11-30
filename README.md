@@ -1,5 +1,7 @@
 # BNMOpenDataMCP
 
+<!-- mcp-name: io.github.dzaffren/bnm-open-data-mcp -->
+
 <!-- zuko:start — generated from OVERVIEW.md; edit that file, not this block -->
 
 ## What it does
