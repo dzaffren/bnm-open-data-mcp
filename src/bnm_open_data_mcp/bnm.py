@@ -80,9 +80,9 @@ def parse_period(text: str, side: str) -> datetime.date:
     year, month, day = (int(part) if part else None for part in found.groups())
     try:
         if side == "start":
-            return datetime.date(year, month or 1, day or 1)
-        month = month or 12
-        return datetime.date(year, month, day or calendar.monthrange(year, month)[1])
+            return datetime.date(year, 1 if month is None else month, 1 if day is None else day)
+        month = 12 if month is None else month
+        return datetime.date(year, month, calendar.monthrange(year, month)[1] if day is None else day)
     except ValueError as e:
         raise error from e
 

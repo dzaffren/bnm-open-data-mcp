@@ -145,10 +145,11 @@ def test_parse_period(text, side, day):
     assert bnm.parse_period(text, side) == day
 
 
-@pytest.mark.parametrize("text", ["2026-13", "2026-02-30", "2026-1", "November 2026", ""])
-def test_parse_period_rejects(text):
-    with pytest.raises(bnm.BadInput, match=r"^end_date must be YYYY, YYYY-MM or YYYY-MM-DD\.$"):
-        bnm.parse_period(text, "end")
+@pytest.mark.parametrize("text", ["2026-13", "2026-02-30", "2026-1", "November 2026", "", "2026-00", "2026-11-00"])
+@pytest.mark.parametrize("side", ["start", "end"])
+def test_parse_period_rejects(text, side):
+    with pytest.raises(bnm.BadInput, match=rf"^{side}_date must be YYYY, YYYY-MM or YYYY-MM-DD\.$"):
+        bnm.parse_period(text, side)
 
 
 async def test_range_over_cap():
