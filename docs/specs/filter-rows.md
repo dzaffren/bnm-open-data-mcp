@@ -1,6 +1,6 @@
 # filter-rows
 
-**Version:** v1 · **Status:** Refined · **Type:** Enhancement · **Project type:** API
+**Version:** v1 · **Status:** Built · **Type:** Enhancement · **Project type:** API
 
 **Shape doc:** docs/specs/bnm-open-data/shape.md
 **Depends on:** read-dataset
@@ -9,21 +9,22 @@
 
 ## Brief
 
-_Updated 2026-11-30 by /spec filter-rows pause 3._
+_Updated 2026-11-30 by /build filter-rows._
 
 **Where we are**
 
-- Pause 2 is approved: 3 new inputs, 2 new result fields, 5 notes and 4 errors.
-- Pause 3 is written: the technical plan, in one part of the build (chunk).
-- A two-pass decode reads the widest filtered files in 0.13 s and about 340 MB, half a full decode.
-- 6 open items: 6 resolved, 0 open.
-- 7 decisions are drafted for `DECISIONS.md`.
+- Built on `feat/filter-rows`, on top of registry-listing: 5 scenarios, 50 fast tests pass on Python 3.10 and 3.14.
+- The e2e test reads `kijang_emas_daily` for November 2026 with `weight` one_oz through the built wheel, and gets 20 rows.
+- The 7 decisions are recorded in `DECISIONS.md` (D15 to D21).
+- 3 choices were made without you (O7, O8, O9).
 
 **Your call**
 
-- None. Running `/build filter-rows` approves the plan and the 7 decisions.
+- Every result now has `matched_rows` and `range`, also an unfiltered read (O7). Undo: leave both out when no date or filter is given, in `bnm.read_dataset()`.
+- A filter value is cast to the column's type, so "16798" matches a number column. A value that can't be cast matches nothing and gets the miss note (O8). Undo: raise `BadInput` for a value that can't be cast.
+- Notes for edge cases the spec did not list: "No rows from X on." for an open range, and the miss note only when no value of a list matches (O9). Undo: change `_miss_note()` and the range note in `bnm.py`.
 
-**Next:** `/build read-dataset` first, then `/build filter-rows`.
+**Next:** `/review filter-rows`
 
 ## Goal
 
@@ -122,7 +123,7 @@ Scenario Outline: A filter that can't be used
 
 ## Interface
 
-`read_dataset` gets three optional inputs and one new result field. A call with none of them works exactly as in read-dataset.
+`read_dataset` gets three optional inputs and two new result fields, `matched_rows` and `range`, plus `filters` when given. A call with none of the inputs returns the same rows and notes as in read-dataset (O7).
 
 ```mermaid
 flowchart LR
@@ -328,6 +329,9 @@ Recorded as D15, D16, D17, D18, D19, D20, D21.
 | O4 | How does the LLM learn the values of a column? | question | spec p1 | user | Resolved | When a filter value matches nothing, the note lists that column's values, up to 50, or else gives their count. 2026-11-30 |
 | O5 | How does a column filter match? | question | spec p1 | user | Resolved | Equals. Case-insensitive for text. A list means any of its values. All columns must match. Numbers must be equal. 2026-11-30 |
 | O6 | The catalogue shows monthly data as the month end, such as 2026-10-31, but the files store the 1st, such as 2026-10-01. `latest_data_date` in read-dataset uses the file, so October data shows as 2026-10-01. | flag | spec p1 | user | Resolved | 172 of 212 dated datasets do this. The read-dataset spec now adds a period note when each date in a file is the 1st (its O13). Month and year dates here make ranges work whatever day BNM stores. 2026-11-30 |
+| O7 | The Interface said one new result field, and showed `matched_rows`, `range` and `filters`. It did not say if an unfiltered read gets them. | flag | build | user | Decided alone | Chose: `matched_rows` and `range` in every result, with `range` as two nulls when no date is given. `filters` only when given. Other: no new fields on an unfiltered read. Undo: leave out `matched_rows` and `range` when no date or filter is given, in `bnm.read_dataset()`. 2026-11-30 |
+| O8 | The spec said numbers must be equal, but not what happens to a text value on a number or date column. | flag | build | user | Decided alone | Chose: cast each filter value to the column's type, so "16798" matches a double and "2026-11-02" matches `date`. A value that can't be cast matches nothing and gets the miss note. Other: an error. Undo: raise `BadInput` on a failed cast, in `bnm._matching()`. 2026-11-30 |
+| O9 | The notes table did not cover an open range with no rows, a list where only some values miss, or a miss and an empty range together. | flag | build | user | Decided alone | Chose: "No rows from 2030-01-01 on." or "No rows up to 1990-12-31." for an open side. The miss note only when no value of a list matches. Miss notes first, then the range note. Other: fill the open side with the dataset's first or last date, and name each missing value. Undo: change `_miss_note()` and the range note in `bnm.py`. 2026-11-30 |
 
 _Never delete this section or its rows. See references/ledger.md._
 
