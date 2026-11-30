@@ -149,3 +149,38 @@ Why: pass 1 decodes only the date and filter columns, and pass 2 decodes all col
 Rejected: a full decode, then filter (0.47 s and about 635 MB on `bond_trades_daily`).
 Source: specs/filter-rows.md
 Status: active
+
+## D22 · 2026-11-30 · Explain a dataset with its own tool, explain_dataset
+
+Why: reads stay small, and the LLM asks for metadata only when it needs units or meanings.
+Rejected: an option on `read_dataset` (bigger results, and one tool with two jobs).
+Source: specs/explain-dataset.md
+Status: active
+
+## D23 · 2026-11-30 · Return all the useful metadata, with no cap
+
+Why: the median result is 4.2 KB, and the largest is 36 KB, for `loans_sector_monthly`. One call gives the LLM all it needs.
+Rejected: fields only, with a `sections` input for the rest (one more call when the LLM needs a definition).
+Source: specs/explain-dataset.md
+Status: active
+
+## D24 · 2026-11-30 · Read metadata from the page's Astro props
+
+Why: each of the 215 dataset pages carries its fields, methodology, notes, definitions, status and citation in one `DataCatalogueShow` block, and all 215 parse.
+Rejected: waiting for a BNM metadata API (none exists, and it may never come).
+Source: specs/explain-dataset.md
+Status: active
+
+## D25 · 2026-11-30 · Give no next update for a discontinued dataset
+
+Why: `liquidity_framework_monthly` is discontinued, with its last observation in May 2015, but still shows a next update of 2026-12-31. An LLM could promise data that will not come.
+Rejected: BNM's value as it is (it says new data is due).
+Source: specs/explain-dataset.md
+Status: active
+
+## D26 · 2026-11-30 · Say when BNM has not published a methodology
+
+Why: 36 datasets have their methodology marked pending. A null field and a note tell the LLM that the gap is BNM's, not a fault.
+Rejected: leaving the field out (the LLM may not see that it is missing).
+Source: specs/explain-dataset.md
+Status: active
