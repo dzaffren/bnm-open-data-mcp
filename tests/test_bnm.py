@@ -115,3 +115,31 @@ async def test_series_over_period():
     assert result["range"] == {"start": "2026-11-01", "end": None}
     assert result["filters"] == {"weight": "one_oz"}
     assert result["note"] == "20 rows match the filters. Showing all 20."
+
+
+async def test_month_dates():
+    result = await bnm.read_dataset(
+        "external_reserves_monthly",
+        start_date="2026-01",
+        end_date="2026-10",
+        filters={"item": "net_international_reserves"},
+    )
+
+    assert result["matched_rows"] == 10
+    assert [row[0] for row in result["rows"]] == [f"2026-{month:02}-01" for month in range(1, 11)]
+    assert {row[1] for row in result["rows"]} == {"net_international_reserves"}
+    assert result["range"] == {"start": "2026-01-01", "end": "2026-10-31"}
+
+
+@pytest.mark.parametrize(
+    "text, side, day",
+    [
+        ("2024", "start", bnm.datetime.date(2024, 1, 1)),
+        ("2024", "end", bnm.datetime.date(2024, 12, 31)),
+        ("2026-02", "end", bnm.datetime.date(2026, 2, 28)),
+        ("2024-02", "end", bnm.datetime.date(2024, 2, 29)),
+        ("2026-11-15", "end", bnm.datetime.date(2026, 11, 15)),
+    ],
+)
+def test_parse_period(text, side, day):
+    assert bnm.parse_period(text, side) == day

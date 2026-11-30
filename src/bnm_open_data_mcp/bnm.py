@@ -1,6 +1,7 @@
 """Read datasets from data.bnm.gov.my."""
 
 import asyncio
+import calendar
 import datetime
 import functools
 import html
@@ -69,7 +70,10 @@ _PERIOD = re.compile(r"^(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?$")
 
 def parse_period(text: str, side: str) -> datetime.date:
     year, month, day = (int(part) if part else None for part in _PERIOD.match(text).groups())
-    return datetime.date(year, month or 1, day or 1)
+    if side == "start":
+        return datetime.date(year, month or 1, day or 1)
+    month = month or 12
+    return datetime.date(year, month, day or calendar.monthrange(year, month)[1])
 
 
 async def read_dataset(
@@ -81,7 +85,7 @@ async def read_dataset(
 ) -> dict:
     check_slug(slug)
     start = parse_period(start_date, "start") if start_date else None
-    end = None
+    end = parse_period(end_date, "end") if end_date else None
     async with client() as http:
         responses = await asyncio.gather(
             get(http, f"/data-catalogue/{slug}"),
@@ -154,6 +158,8 @@ def select_rows(parquet: pq.ParquetFile, limit: int, start, end, filters: dict):
     masks = []
     if start:
         masks.append(pc.greater_equal(found.column("date"), start))
+    if end:
+        masks.append(pc.less_equal(found.column("date"), end))
     for name, wanted in filters.items():
         column = found.column(name)
         values = [str(value) for value in (wanted if isinstance(wanted, list) else [wanted])]
