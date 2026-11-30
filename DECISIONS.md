@@ -44,3 +44,31 @@ Why: lists are 36% smaller than objects for 100 rows of `fx_turnover_daily`, and
 Rejected: one object per row (36% to 41% bigger).
 Source: specs/read-dataset.md
 Status: active
+
+## D7 · 2026-11-30 · Send catalogue matches as objects
+
+Why: each match labels its own fields, so the LLM is less likely to mix up a title and a description. At 50 matches at most, the size cost is small.
+Rejected: column names plus value lists like read-dataset's rows (18% smaller for 10 matches, but unlabelled).
+Source: specs/find-dataset.md
+Status: active
+
+## D8 · 2026-11-30 · Match a search word to the start of a word
+
+Why: BNM titles use plurals. With whole-word matching, "ringgit exchange rate" finds 0 datasets. With word-start matching, it finds 6.
+Rejected: whole words only (misses plurals), any word matches (too broad: "international reserves" would also return all 13 datasets that say "reserves").
+Source: specs/find-dataset.md
+Status: active
+
+## D9 · 2026-11-30 · Read the catalogue from its data-* attributes
+
+Why: each of the 215 catalogue rows carries its slug, title, description, section, frequency and dates as attributes, and all 215 parse. Attributes don't change when the page's look changes.
+Rejected: the visible text of the page (breaks on a change of layout), a JSON listing (data.bnm.gov.my has none).
+Source: specs/find-dataset.md
+Status: active
+
+## D10 · 2026-11-30 · Read all 215 datasets weekly, not on each push
+
+Why: the full test sends about 430 requests and 51 MB to data.bnm.gov.my. A weekly run catches a broken dataset within 7 days and keeps the load low.
+Rejected: on each push (430 requests each time), by hand only (a break goes unseen until someone runs it).
+Source: specs/find-dataset.md
+Status: active
