@@ -1,0 +1,21 @@
+[project]
+name = "bnm-open-data-mcp"
+version = "0.1.0"
+description = "MCP server for the open datasets on data.bnm.gov.my. Not affiliated with Bank Negara Malaysia."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "httpx2>=2.14,<3",
+    "mcp>=2.3,<3",
+    "pyarrow>=25,<27",
+]
+
+[project.scripts]
+bnm-open-data-mcp = "bnm_open_data_mcp.server:main"
+
+[dependency-groups]
+dev = ["pytest"]
+
+[build-system]
+requires = ["uv_build>=0.12,<0.13"]
+build-backend = "uv_build"

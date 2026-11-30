@@ -1,0 +1,47 @@
+import subprocess
+
+import pytest
+from mcp import Client
+from mcp.client.stdio import StdioServerParameters
+
+pytestmark = pytest.mark.anyio
+
+
+@pytest.fixture(scope="module")
+def wheel(tmp_path_factory):
+    out = tmp_path_factory.mktemp("dist")
+    subprocess.run(["uv", "build", "--wheel", "--out-dir", str(out)], check=True, capture_output=True)
+    return next(out.glob("*.whl"))
+
+
+@pytest.fixture
+def server(wheel):
+    return StdioServerParameters(command="uvx", args=["--from", str(wheel), "bnm-open-data-mcp"])
+
+
+async def test_stdio_read(server):
+    async with Client(server) as client:
+        tools = await client.list_tools()
+        tool = next(t for t in tools.tools if t.name == "read_dataset")
+        assert tool.annotations.read_only_hint is True
+        assert tool.annotations.open_world_hint is True
+
+        result = await client.call_tool("read_dataset", {"slug": "fx_turnover_daily"})
+
+    assert not result.is_error
+    data = result.structured_content
+    assert data["dataset"]["name"] == "Daily Foreign Exchange Market Turnover"
+    assert data["dataset"]["url"] == "https://data.bnm.gov.my/data-catalogue/fx_turnover_daily"
+    assert data["latest_data_date"] >= "2026"
+    assert data["source"] == "Source: Bank Negara Malaysia"
+    assert '"source": "Source: Bank Negara Malaysia"' in result.content[0].text
+
+
+async def test_stdio_errors(server):
+    async with Client(server) as client:
+        unknown = await client.call_tool("read_dataset", {"slug": "fx_turnover_weekly"})
+        zero = await client.call_tool("read_dataset", {"slug": "fx_turnover_daily", "limit": 0})
+
+    assert unknown.is_error
+    assert unknown.content[0].text == "No dataset named fx_turnover_weekly on data.bnm.gov.my."
+    assert zero.is_error
