@@ -73,3 +73,36 @@ async def test_title_hits_first():
     in_title = ["islamic" in m["title"].lower() for m in result["datasets"]]
     assert in_title == sorted(in_title, reverse=True)
     assert True in in_title and False in in_title
+
+
+async def test_no_match_and_sections():
+    result = await catalogue.find("")
+
+    sections = result["sections"]
+    count = len(sections)
+    assert count >= 35
+    assert sections[0]["section"] == "financial-markets-interest-rates"
+    assert sections[1]["section"] == "financial-markets-foreign-exchange"
+    assert sections[1]["datasets"] >= 16
+    total = sum(s["datasets"] for s in sections)
+    assert total >= 215
+    assert result == {
+        "query": "",
+        "sections": sections,
+        "note": f"{count} sections, {total} datasets. Search with a section's words to list its datasets.",
+        "source": "Source: Bank Negara Malaysia",
+        "terms_url": "https://data.bnm.gov.my/terms-of-use",
+    }
+
+    miss = await catalogue.find("forex")
+
+    assert miss["total_matches"] == miss["returned"] == 0
+    assert miss["datasets"] == []
+    assert miss["note"] == f'No dataset matches "forex". Search with no words to list the {count} sections.'
+
+
+async def test_only_spaces_lists_sections():
+    result = await catalogue.find("   ")
+
+    assert result["query"] == "   "
+    assert len(result["sections"]) >= 35

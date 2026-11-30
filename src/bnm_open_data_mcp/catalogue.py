@@ -1,6 +1,7 @@
 """Search the data.bnm.gov.my data catalogue."""
 
 import re
+from collections import Counter
 from html.parser import HTMLParser
 
 from bnm_open_data_mcp import bnm
@@ -32,7 +33,16 @@ async def load() -> list[dict]:
 
 async def find(query: str, limit: int = DEFAULT_LIMIT) -> dict:
     rows = await load()
+    counts = sections(rows)
     words = _words(query)
+    if not words:
+        return {
+            "query": query,
+            "sections": counts,
+            "note": f"{len(counts)} sections, {len(rows)} datasets. Search with a section's words to list its datasets.",
+            "source": bnm.SOURCE,
+            "terms_url": bnm.TERMS_URL,
+        }
     ranked = []
     for row in rows:
         text = _words(" ".join(row[k] for k in ("data-id", "data-title", "data-desc", "data-section")))
@@ -45,6 +55,8 @@ async def find(query: str, limit: int = DEFAULT_LIMIT) -> dict:
     total = len(ranked)
     truncated = total > len(matches)
     note = f"{total} datasets match."
+    if not total:
+        note = f'No dataset matches "{query}". Search with no words to list the {len(counts)} sections.'
     if truncated:
         note = f"Showing {len(matches)} of {total} matches."
         if shown < MAX_LIMIT:
@@ -61,6 +73,11 @@ async def find(query: str, limit: int = DEFAULT_LIMIT) -> dict:
         "source": bnm.SOURCE,
         "terms_url": bnm.TERMS_URL,
     }
+
+
+def sections(rows: list[dict]) -> list[dict]:
+    counts = Counter(row["data-section"] for row in rows)
+    return [{"section": section, "datasets": count} for section, count in counts.items()]
 
 
 def _words(text: str) -> list[str]:
