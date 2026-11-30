@@ -239,8 +239,8 @@ flowchart TB
         S -- "slug, limit" --> B["bnm.py: read_dataset()"]
     end
     subgraph bnm["data.bnm.gov.my (Cloudflare)"]
-        PG["/data-catalogue/{slug}"]
-        PQ["/dataset/{slug}.parquet"]
+        PG["/data-catalogue/slug"]
+        PQ["/dataset/slug.parquet"]
     end
     B -- "GET page" --> PG
     B -- "GET file" --> PQ
