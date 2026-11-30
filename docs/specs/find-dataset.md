@@ -9,22 +9,20 @@ An LLM finds the right data.bnm.gov.my dataset from the words in a plain questio
 
 ## Brief
 
-_Updated 2026-11-30 by /spec find-dataset pause 1._
+_Updated 2026-11-30 by /spec find-dataset pause 2._
 
 **Where we are**
 
-- Pause 1 is written: scope and acceptance.
-- The catalogue page question from the shape is resolved (O1). Each of the 215 rows carries its slug, title, description, section, frequency and dates as HTML attributes.
-- 5 scenarios. The slice test passes.
-- 7 open items: 5 resolved, 2 open (O4, O7).
+- Pause 1 is approved. Word starts match, and a catalogue with no rows gives an error (O4, O7).
+- Pause 2 is written: one tool, `find_dataset`, with its input, its two result shapes and its two errors.
+- 8 open items: 7 resolved, 1 open (O8).
 
 **Your call**
 
-- Match a search word to the start of a longer word, so "rate" finds "Rates" (O4). `fits Done when 3`
-- What to say when the catalogue can't be read (O7). `detail only`
-- Approve pause 1. `detail only`
+- Send each match as one object with named fields, or as lists like the rows in read-dataset (O8). `detail only`
+- Approve pause 2. `detail only`
 
-**Next:** Answer the 2 questions, then approve pause 1.
+**Next:** Answer the question, then approve pause 2.
 
 ## Goal
 
@@ -130,6 +128,108 @@ Scenario: Every catalogue dataset reads
 - Synonyms, such as "forex" for "foreign exchange": not doing. The section list covers a missed word.
 - A cache of the catalogue page: not doing for now (D3 in read-dataset).
 
+## Interface
+
+The server gets a second MCP tool. The tool only reads, so it is marked read-only.
+
+```mermaid
+flowchart LR
+    C[Claude] -- "query, limit" --> T["find_dataset"]
+    T -- "datasets: slug, title, dates, url" --> C
+    T -- "no query: sections + counts" --> C
+    T -- "is_error + message" --> C
+    C -- "slug" --> R["read_dataset"]
+```
+
+Claude sends words and gets matching datasets, or the section list for no words, then passes a slug to `read_dataset`.
+
+On 30 November 2026, Nadia asks Claude how Malaysia's reserves moved this year.
+
+1. Claude calls `find_dataset` with `query: "international reserves"`.
+2. The tool returns 3 matches. The first is `international_reserves_biweekly`, with data up to 2026-11-13.
+3. Claude calls `read_dataset` with that slug.
+4. Claude tells Nadia how reserves moved, and cites BNM.
+
+**Like:** looking up a subject in a library's card index before you ask for the book.
+
+**Where it stops:** a card index knows synonyms that a librarian added. This search matches only the words that BNM wrote.
+
+### Tool: `find_dataset`
+
+**Annotations:** `readOnlyHint: true`, `openWorldHint: true`
+
+**Description** (the text the LLM reads):
+
+> Search the Bank Negara Malaysia data catalogue at data.bnm.gov.my for datasets that match all of your words, such as "international reserves" or "ringgit exchange rate". Returns up to 50 matches with their slug, title, description, frequency and dates. Call it with no words to list the 35 sections. Then call read_dataset with a slug to get the rows.
+
+**Input:**
+
+| Field | Type | Required | Rule |
+| --- | --- | --- | --- |
+| `query` | string | no | Default empty. Empty or only spaces lists the sections. |
+| `limit` | integer | no | Default 10. A whole number of at least 1, or the call is rejected. A value over 50 becomes 50, and the note says so. |
+
+**Matching:**
+
+- The query and each dataset's slug, title, description and section are split into lowercase words of letters and digits.
+- A dataset matches when each query word is the start of one of its words. "rate" matches "rates".
+- Matches with more query words in the title come first. Ties keep the catalogue's own order.
+
+**Result for a search** (structured content, with the same JSON as text):
+
+```json
+{
+  "query": "international reserves",
+  "total_matches": 3,
+  "returned": 3,
+  "truncated": false,
+  "note": "3 datasets match.",
+  "datasets": [
+    {
+      "slug": "international_reserves_biweekly",
+      "title": "Biweekly International Reserves",
+      "description": "Biweekly gross international reserves of Malaysia in US dollars, by component, at the middle and end of each month.",
+      "frequency": "biweekly",
+      "first_date": "1998-01-15",
+      "latest_date": "2026-11-13",
+      "url": "https://data.bnm.gov.my/data-catalogue/international_reserves_biweekly"
+    }
+  ],
+  "source": "Source: Bank Negara Malaysia",
+  "terms_url": "https://data.bnm.gov.my/terms-of-use"
+}
+```
+
+- `datasets` is shown with 1 of the 3 matches. The next two are `external_reserves_monthly` and `external_reserves_annual`.
+- `frequency` is the catalogue's own word: `daily`, `biweekly`, `monthly`, `quarterly`, `half_yearly`, `yearly` or `irregular`.
+- `first_date` and `latest_date` are `"not dated"` for the 3 datasets with no dates.
+- With no match, `datasets` is empty, and `note` says: "No dataset matches \"forex\". Search with no words to list the 35 sections."
+- When more match than the limit, `note` says: "Showing 10 of 35 matches. Ask for up to 50 with limit."
+
+**Result for no words:**
+
+```json
+{
+  "query": "",
+  "sections": [
+    {"section": "financial-markets-interest-rates", "datasets": 11},
+    {"section": "financial-markets-foreign-exchange", "datasets": 16}
+  ],
+  "note": "35 sections, 215 datasets. Search with a section's words to list its datasets.",
+  "source": "Source: Bank Negara Malaysia",
+  "terms_url": "https://data.bnm.gov.my/terms-of-use"
+}
+```
+
+- `sections` is shown with 2 of the 35. They keep the catalogue's own order.
+
+**Errors** (a tool result with `is_error: true` and one line of text):
+
+| When | Text |
+| --- | --- |
+| data.bnm.gov.my gives no answer in 30 s, or answers with a 5xx | `data.bnm.gov.my did not answer.` |
+| The catalogue page loads but has no dataset rows | `Could not read the data.bnm.gov.my catalogue.` |
+
 ## Open items
 
 | ID | What | Type | Raised at | Owner | Status | Answer |
@@ -141,6 +241,7 @@ Scenario: Every catalogue dataset reads
 | O5 | What does an empty search do? | question | spec p1 | user | Resolved | It lists the 35 sections with their dataset counts. 2026-11-30 |
 | O6 | When does the test that reads all 215 datasets run? It sends about 430 requests and 51 MB. | question | spec p1 | user | Resolved | Weekly in CI, and by hand with a manual button. Pushes run only the fast tests. 2026-11-30 |
 | O7 | What does the tool say when the catalogue page loads but has no dataset rows, for example after a redesign? | question | spec p1 | user | Resolved | The error "Could not read the data.bnm.gov.my catalogue." 2026-11-30 |
+| O8 | Send each match as one object with named fields, or as column names plus value lists like the rows in read-dataset (D6)? For 10 real matches, objects are 4,006 bytes and lists are 3,300, so objects are 18% bigger. | question | spec p2 | user | Resolved | Objects. Each match labels its own fields. 2026-11-30 |
 
 _Never delete this section or its rows. See references/ledger.md._
 
