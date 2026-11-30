@@ -231,7 +231,7 @@ sequenceDiagram
     participant S as server.py
     participant B as bnm.py
     participant W as data.bnm.gov.my
-    S->>B: read_dataset(kijang_emas_daily, 100, "2026-11", None, {weight: one_oz})
+    S->>B: read_dataset(kijang_emas_daily, 100, "2026-11", None, weight one_oz)
     B->>B: parse_period("2026-11") gives 2026-11-01
     B->>W: GET page and Parquet file, at the same time
     W-->>B: HTML, 18,783 rows
