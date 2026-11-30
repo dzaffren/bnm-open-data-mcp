@@ -15,6 +15,7 @@ TIMEOUT = 30
 SOURCE = "Source: Bank Negara Malaysia"
 TERMS_URL = f"{BASE_URL}/terms-of-use"
 DEFAULT_LIMIT = 100
+MAX_LIMIT = 1000
 
 _TITLE = re.compile(r"<title>(.*?)</title>", re.S)
 _DESCRIPTION = re.compile(r'<meta name="description" content="([^"]*)"')
@@ -41,10 +42,13 @@ async def read_dataset(slug: str, limit: int = DEFAULT_LIMIT) -> dict:
 
     parquet = pq.ParquetFile(io.BytesIO(file.content))
     total = parquet.metadata.num_rows
-    table = _newest(parquet, limit)
+    table = _newest(parquet, min(limit, MAX_LIMIT))
     columns = table.column_names
     rows = [list(row) for row in zip(*(map(_cell, table.column(c).to_pylist()) for c in columns))]
     latest = max(parquet.read(columns=["date"]).column("date").to_pylist())
+    note = f"Showing the newest {len(rows):,} of {total:,} rows."
+    if limit > MAX_LIMIT:
+        note = f"Asked for {limit:,} rows; the cap is {MAX_LIMIT:,}. {note}"
 
     return {
         "dataset": {
@@ -57,7 +61,7 @@ async def read_dataset(slug: str, limit: int = DEFAULT_LIMIT) -> dict:
         "total_rows": total,
         "returned_rows": len(rows),
         "truncated": total > len(rows),
-        "note": f"Showing the newest {len(rows):,} of {total:,} rows.",
+        "note": note,
         "columns": columns,
         "rows": rows,
         "source": SOURCE,

@@ -23,3 +23,15 @@ async def test_small_dataset():
     }
     assert result["source"] == "Source: Bank Negara Malaysia"
     assert result["terms_url"] == "https://data.bnm.gov.my/terms-of-use"
+
+
+async def test_cap():
+    result = await bnm.read_dataset("indicative_yields_contributor_daily", limit=5000)
+
+    assert result["returned_rows"] == 1000
+    assert len(result["rows"]) == 1000
+    assert result["total_rows"] >= 2468993
+    assert result["truncated"] is True
+    assert result["note"] == (
+        f"Asked for 5,000 rows; the cap is 1,000. Showing the newest 1,000 of {result['total_rows']:,} rows."
+    )
