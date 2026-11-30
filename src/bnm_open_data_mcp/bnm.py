@@ -110,7 +110,8 @@ async def read_dataset(
     rows = [list(row) for row in zip(*(map(_cell, table.column(c).to_pylist()) for c in columns))]
     truncated = matched > len(rows)
     if narrowed:
-        note = f"{matched:,} rows match the filters. Showing all {matched:,}."
+        shown = f"the newest {len(rows):,}" if truncated else f"all {matched:,}"
+        note = f"{matched:,} rows match the filters. Showing {shown}."
     elif truncated:
         note = f"Showing the newest {len(rows):,} of {total:,} rows."
     else:

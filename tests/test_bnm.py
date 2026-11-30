@@ -143,3 +143,16 @@ async def test_month_dates():
 )
 def test_parse_period(text, side, day):
     assert bnm.parse_period(text, side) == day
+
+
+async def test_range_over_cap():
+    result = await bnm.read_dataset("indicative_yields_contributor_daily", limit=1000, start_date="2026")
+
+    matched = result["matched_rows"]
+    assert matched >= 77312
+    assert result["returned_rows"] == 1000
+    assert result["truncated"] is True
+    assert result["rows"][-1][0] == result["latest_data_date"]
+    assert result["rows"][0][0] >= "2026-01-01"
+    assert result["note"] == f"{matched:,} rows match the filters. Showing the newest 1,000."
+    assert "filters" not in result
