@@ -316,54 +316,7 @@ One part of the build (chunk) holds all 5 file changes. They all serve one tool.
 
 ### Decisions to record
 
-## D15 · 2026-11-30 · Filter rows by date range and by column values
-
-Why: 200 of the 212 dated datasets hold several rows for each date, split by a column such as `item` or `weight`. A date range alone leaves most of them hard to read.
-Rejected: a date range only (on `indicative_yields_contributor_daily`, 1,000 rows still cover less than two days).
-Source: specs/filter-rows.md
-Status: active
-
-## D16 · 2026-11-30 · Return the newest matching rows when more match than the limit
-
-Why: it is the same rule as a read with no filters, and questions most often want recent figures. The note gives the total, so the LLM can narrow the range.
-Rejected: the oldest rows in the range (a second rule for the LLM to learn).
-Source: specs/filter-rows.md
-Status: active
-
-## D17 · 2026-11-30 · Take dates as YYYY, YYYY-MM or YYYY-MM-DD, each as a whole period
-
-Why: 172 of the 212 dated datasets store a period as its first day. With full dates only, the LLM must know that October is 2026-10-01. "2026-10" says what the user means.
-Rejected: full dates only (the LLM must know which day BNM stores).
-Source: specs/filter-rows.md
-Status: active
-
-## D18 · 2026-11-30 · Match filter text without regard to case
-
-Why: the LLM often changes case, as in "ONE_OZ" or "One_Oz". BNM's values differ by more than case.
-Rejected: exact, case-sensitive match (fails on a change of case only).
-Source: specs/filter-rows.md
-Status: active
-
-## D19 · 2026-11-30 · List a column's values only when a filter value misses
-
-Why: 355 of 408 text columns have 50 values or fewer, so one miss gives the LLM the right value for its next call. Results stay small when the filter matches.
-Rejected: the values in each result (bigger results each time), no values until explain-dataset (the LLM guesses).
-Source: specs/filter-rows.md
-Status: active
-
-## D20 · 2026-11-30 · Add a period note when each date in a file is the 1st
-
-Why: 172 of the 212 dated datasets store a month, quarter or year as its first day. Without a note, an LLM may read 2025-01-01 as "data as of 1 January 2025".
-Rejected: the catalogue's period-end date (one more request for each read), no change (a wrong reading of the date).
-Source: specs/filter-rows.md
-Status: active
-
-## D21 · 2026-11-30 · Decode filtered reads in two passes
-
-Why: pass 1 decodes only the date and filter columns, and pass 2 decodes all columns of the row groups it needs. On `bond_trades_daily` this takes 0.13 s and about 340 MB.
-Rejected: a full decode, then filter (0.47 s and about 635 MB on `bond_trades_daily`).
-Source: specs/filter-rows.md
-Status: active
+Recorded as D15, D16, D17, D18, D19, D20, D21.
 
 ## Open items
 
