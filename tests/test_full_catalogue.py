@@ -1,12 +1,12 @@
 import anyio
 import pytest
 
-from bnm_open_data_mcp import bnm, catalogue
+from bnm_open_data_mcp import bnm, catalogue, metadata
 
 pytestmark = [pytest.mark.anyio, pytest.mark.full]
 
 
-async def test_every_dataset_reads():
+async def test_every_dataset_reads_and_explains():
     rows = await catalogue.load()
     assert len(rows) >= 215
     failed = {}
@@ -18,6 +18,11 @@ async def test_every_dataset_reads():
                 result = await bnm.read_dataset(slug, limit=1)
             except Exception as e:
                 failed[slug] = f"{type(e).__name__}: {e}"
+                return
+            try:
+                await metadata.explain(slug)
+            except Exception as e:
+                failed[slug] = f"explain: {type(e).__name__}: {e}"
                 return
         if result["returned_rows"] < 1:
             failed[slug] = "no rows"
