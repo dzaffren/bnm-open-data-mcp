@@ -1,6 +1,6 @@
 # find-dataset
 
-**Version:** v1 · **Status:** Draft · **Type:** Feature · **Project type:** API
+**Version:** v1 · **Status:** Refined · **Type:** Feature · **Project type:** API
 
 **Shape doc:** docs/specs/bnm-open-data/shape.md
 **Depends on:** read-dataset
@@ -9,20 +9,21 @@ An LLM finds the right data.bnm.gov.my dataset from the words in a plain questio
 
 ## Brief
 
-_Updated 2026-11-30 by /spec find-dataset pause 2._
+_Updated 2026-11-30 by /spec find-dataset pause 3._
 
 **Where we are**
 
-- Pause 1 is approved. Word starts match, and a catalogue with no rows gives an error (O4, O7).
-- Pause 2 is written: one tool, `find_dataset`, with its input, its two result shapes and its two errors.
-- 8 open items: 7 resolved, 1 open (O8).
+- Pause 2 is approved. Matches go as objects (O8).
+- Pause 3 is written: the technical plan, in one part of the build (chunk).
+- The catalogue page is 31 KB compressed, loads in 0.17 to 0.30 s, and parses in 0.03 s.
+- 8 open items: 8 resolved, 0 open.
+- 4 decisions are drafted for `DECISIONS.md`, numbered after the 6 from read-dataset.
 
 **Your call**
 
-- Send each match as one object with named fields, or as lists like the rows in read-dataset (O8). `detail only`
-- Approve pause 2. `detail only`
+- None. Running `/build find-dataset` approves the plan and the 4 decisions.
 
-**Next:** Answer the question, then approve pause 2.
+**Next:** `/build read-dataset` first, then `/build find-dataset`.
 
 ## Goal
 
@@ -230,6 +231,152 @@ On 30 November 2026, Nadia asks Claude how Malaysia's reserves moved this year.
 | data.bnm.gov.my gives no answer in 30 s, or answers with a 5xx | `data.bnm.gov.my did not answer.` |
 | The catalogue page loads but has no dataset rows | `Could not read the data.bnm.gov.my catalogue.` |
 
+## Technical plan
+
+### Approach
+
+A new module, `catalogue.py`, gets the catalogue page with the HTTP helper and errors from `bnm.py`. It reads each row's `data-*` attributes with Python's built-in HTML parser. Search and the section list run on that list in memory. `server.py` adds the `find_dataset` tool next to `read_dataset`. The test that reads all 215 datasets runs in a weekly CI job, not on each push.
+
+Nothing in the repo is built yet. This plan reuses the files and names that the read-dataset plan creates, so `/build read-dataset` must run first.
+
+Relies on: Python and the MCP SDK v2 (D1); fresh fetch, no cache (D3); a live e2e test (D4); matches as objects (D7); word-start matching (D8); the `data-*` attributes on the catalogue page (D9); the full test weekly, not on each push (D10).
+
+```mermaid
+flowchart TB
+    subgraph client["user's machine"]
+        S["server.py: MCPServer"] -- "query, limit" --> CT["catalogue.py: find()"]
+        CT -- "GET with 30 s timeout" --> H["bnm.py: HTTP helper, SiteDown"]
+    end
+    subgraph bnm["data.bnm.gov.my"]
+        PG["/data-catalogue"]
+    end
+    H -- "GET" --> PG
+    PG -- "HTML, 215 rows with data-* attributes" --> H
+    subgraph ci["GitHub Actions"]
+        W["full-catalogue.yml, weekly"] -- "pytest -m full" --> FT["test_full_catalogue.py"]
+    end
+```
+
+```mermaid
+sequenceDiagram
+    participant C as Claude Code
+    participant S as server.py
+    participant K as catalogue.py
+    participant W as data.bnm.gov.my
+    C->>S: tools/call find_dataset("international reserves")
+    S->>K: find("international reserves", 10)
+    K->>W: GET /data-catalogue
+    W-->>K: 200, 31 KB compressed
+    K->>K: parse 215 rows, match words, rank
+    K-->>S: 3 matches
+    S-->>C: structured content + JSON text
+```
+
+A search makes one request, then matches in memory.
+
+1. Claude Code sends `tools/call` for `find_dataset` over stdio.
+2. `server.py` passes the query and the limit to `catalogue.find()`.
+3. `catalogue.py` gets the catalogue page through the HTTP helper in `bnm.py`.
+4. It reads 215 rows from their `data-*` attributes in 0.03 s.
+5. It keeps the rows where each query word starts a word, and ranks them by title hits.
+6. `server.py` returns the 3 matches as structured content, and as JSON text.
+
+**Like:** reading the spine labels on a full shelf, then pulling out the books that match.
+
+**Where it stops:** spine labels stay on the books. If BNM drops the `data-*` attributes, the tool returns the catalogue error, and the weekly job fails.
+
+### Changes
+
+| File | What changes | Why |
+| --- | --- | --- |
+| `src/bnm_open_data_mcp/catalogue.py` | New. `load()` gets `/data-catalogue` through the `bnm.py` HTTP helper, and parses each element that has `data-id` with `html.parser`. No rows gives `CatalogueUnreadable`. `find(query, limit)` splits words, matches word starts, ranks by title hits, then by catalogue order. `sections()` counts datasets for each section in catalogue order. | Scenarios 1 to 4. |
+| `src/bnm_open_data_mcp/server.py` | Add the `find_dataset` tool with the description, input schema and annotations from the Interface. Map `SiteDown` and `CatalogueUnreadable` to an `is_error` result. | Scenarios 1 to 4, and the Interface contract. |
+| `tests/test_catalogue.py` | New. Live tests for both search examples, the cap and the section list. A mock transport that times out, for the site-down error. A small saved HTML page with no rows, for the catalogue error. | Scenarios 1 to 4. |
+| `tests/test_e2e.py` | Add `test_stdio_find_then_read`: through the built wheel, find "international reserves", then read the first match. | The e2e test. Done when 3. |
+| `tests/test_full_catalogue.py` | New, marked `full`. Loads the catalogue, then reads each dataset with `read_dataset` and a limit of 1, 4 at a time. Fails with the list of slugs that returned no rows or an error. | Scenario 5, and Done when 1. |
+| `pyproject.toml` | Register the `full` marker. Set `addopts = "-m 'not full'"`, so a push runs only the fast tests. | The weekly full test (O6). |
+| `.github/workflows/full-catalogue.yml` | New. A weekly schedule, Monday 02:00 UTC, and a manual button. It runs `uv run pytest -m full`. | The weekly full test (O6), and scenario 5. |
+| `README.md` | Add `find_dataset` next to `read_dataset` in the tool list, outside the zuko block. | Users see the new tool. |
+
+Reusing: the HTTP helper, the 30 s timeout and `SiteDown` from `bnm.py`; the `MCPServer` instance in `server.py`; the stdio e2e set-up in `tests/test_e2e.py`; `ci.yml` without change. `read_dataset` stays as it is.
+
+### Earn-it
+
+| Added | Triggered by |
+| --- | --- |
+| `catalogue.py` as a new module | Scenarios 1 to 4. It holds the parse and the search, which `bnm.py` does not need. |
+| `html.parser`, from the standard library | The catalogue parse (O1). It reads the `data-*` attributes, with no new dependency. |
+| The `full` marker and `addopts` | The weekly full test (O6). A push must not send 430 requests to data.bnm.gov.my. |
+| `full-catalogue.yml` | Scenario 5, and the weekly full test (O6). |
+| 4 reads at a time in the full test | Scenario 5. By estimate, one at a time takes about 2 minutes, and 4 at a time about 30 s. |
+
+No search index, no synonyms and no catalogue cache. 215 rows match in well under 1 ms.
+
+### Non-functionals
+
+|                      |                                                                               |
+| -------------------- | ----------------------------------------------------------------------------- |
+| **Load**             | One request to data.bnm.gov.my for each search. The weekly job sends about 430 requests. |
+| **Breaks first**     | Nothing at 10 times the catalogue. By estimate, 2,150 rows would be about 310 KB compressed and parse in about 0.3 s. |
+| **Security surface** | Local process only. The query is used only for matching and never goes into a URL. The parser reads attributes and runs no script from the page. No secrets. It stores nothing. |
+| **Proof it works**   | The weekly job passes. On each call, one line to stderr: `find_dataset query="international reserves" matches=3 ms=260`. |
+| **Rollout**          | No flag: a new tool in the next release. Rollback: yank the release on PyPI. `read_dataset` still works on the earlier version. |
+
+### Test plan
+
+| Scenario | Test | Command | Point |
+| -------- | ---- | ------- | ----- |
+| Find datasets by words from a question | `tests/test_catalogue.py::test_find` (both examples) | `uv run pytest tests/test_catalogue.py -k test_find` | 3 |
+| More matches than the cap | `tests/test_catalogue.py::test_cap` | `uv run pytest tests/test_catalogue.py -k cap` | — |
+| Browse the sections when the words miss | `tests/test_catalogue.py::test_no_match_and_sections` | `uv run pytest tests/test_catalogue.py -k sections` | — |
+| The catalogue can't be read | `tests/test_catalogue.py::test_site_down`, `::test_no_rows` | `uv run pytest tests/test_catalogue.py -k "site_down or no_rows"` | — |
+| Every catalogue dataset reads | `tests/test_full_catalogue.py::test_every_dataset_reads` | `uv run pytest -m full` | 1 |
+
+**E2E:** `tests/test_e2e.py::test_stdio_find_then_read`. It starts the built wheel through `uvx`, finds "international reserves", reads the first match, and checks its name and the source line.
+
+### Chunks
+
+One part of the build (chunk) holds all 8 file changes. The slice touches one package and one new workflow.
+
+### Risks
+
+| Risk | Mitigation |
+| --- | --- |
+| BNM drops or renames the `data-*` attributes. | The tool returns the catalogue error, not "no matches". The e2e test fails on the next push, and the weekly job fails too. |
+| The match counts in the scenarios change as BNM adds datasets. | The tests check that the first match is right and that the count is at least the spec's count. They don't check an exact count. |
+| The weekly job fails because data.bnm.gov.my is down, not because a dataset broke. | The failure lists each slug that failed. All 215 failing points at the site. A rerun from the manual button tells the two apart. |
+| The 4 drafted decisions here are numbered after the 6 in read-dataset (D7 to D10, after D1 to D6). | `/build read-dataset` runs first and appends its 6 decisions (D1 to D6). If the order changes, `/build` numbers each entry one more than the highest in the file. |
+
+### Decisions to record
+
+## D7 · 2026-11-30 · Send catalogue matches as objects
+
+Why: each match labels its own fields, so the LLM is less likely to mix up a title and a description. At 50 matches at most, the size cost is small.
+Rejected: column names plus value lists like read-dataset's rows (18% smaller for 10 matches, but unlabelled).
+Source: specs/find-dataset.md
+Status: active
+
+## D8 · 2026-11-30 · Match a search word to the start of a word
+
+Why: BNM titles use plurals. With whole-word matching, "ringgit exchange rate" finds 0 datasets. With word-start matching, it finds 6.
+Rejected: whole words only (misses plurals), any word matches (too broad: "international reserves" would also return all 13 datasets that say "reserves").
+Source: specs/find-dataset.md
+Status: active
+
+## D9 · 2026-11-30 · Read the catalogue from its data-* attributes
+
+Why: each of the 215 catalogue rows carries its slug, title, description, section, frequency and dates as attributes, and all 215 parse. Attributes don't change when the page's look changes.
+Rejected: the visible text of the page (breaks on a change of layout), a JSON listing (data.bnm.gov.my has none).
+Source: specs/find-dataset.md
+Status: active
+
+## D10 · 2026-11-30 · Read all 215 datasets weekly, not on each push
+
+Why: the full test sends about 430 requests and 51 MB to data.bnm.gov.my. A weekly run catches a broken dataset within 7 days and keeps the load low.
+Rejected: on each push (430 requests each time), by hand only (a break goes unseen until someone runs it).
+Source: specs/find-dataset.md
+Status: active
+
 ## Open items
 
 | ID | What | Type | Raised at | Owner | Status | Answer |
@@ -252,4 +399,7 @@ _Never delete this section or its rows. See references/ledger.md._
 - **Section** — one of the 35 groups on the catalogue page, such as `financial-markets-foreign-exchange`.
 - **stdio** — the client starts the server as a child process and talks to it through standard input and output.
 - **CI** — continuous integration, which runs the tests on each push.
+- **`data-*` attribute** — extra data stored on an HTML element, such as `data-title="Daily Kijang Emas Prices"`. It does not show on the page.
+- **pytest marker** — a label on a test, so a run can include or skip it, such as `-m full`.
+- **Wheel** — the built, ready-to-install form of a Python package.
 - **e2e** — end-to-end: one test that walks the whole slice as a user would.
