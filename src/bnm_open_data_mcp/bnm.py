@@ -210,7 +210,7 @@ def select_rows(parquet: pq.ParquetFile, limit: int, start, end, filters: dict):
 
 def _matching(column, values: list):
     if pa.types.is_string(column.type) or pa.types.is_large_string(column.type):
-        return pc.is_in(pc.utf8_lower(column), value_set=pa.array([str(value).lower() for value in values]))
+        return pc.is_in(pc.utf8_lower(column), value_set=pa.array([str(value).lower() for value in values], column.type))
     wanted = []
     for value in values:
         try:

@@ -221,3 +221,10 @@ async def test_bad_filters(slug, inputs, message):
     with pytest.raises(bnm.BadInput) as error:
         await bnm.read_dataset(slug, **inputs)
     assert str(error.value) == message
+
+
+async def test_empty_list_filter_matches_nothing():
+    result = await bnm.read_dataset("kijang_emas_daily", filters={"weight": []})
+
+    assert result["matched_rows"] == 0
+    assert result["rows"] == []
