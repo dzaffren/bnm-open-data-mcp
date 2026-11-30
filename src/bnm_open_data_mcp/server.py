@@ -79,7 +79,7 @@ async def read_dataset(
         "Search the Bank Negara Malaysia data catalogue at data.bnm.gov.my for datasets that match all of your "
         'words, such as "international reserves" or "ringgit exchange rate". Returns up to 50 matches with their '
         "slug, title, description, frequency and dates. Call it with no words to list the 35 sections. Then call "
-        "read_dataset with a slug to get the rows."
+        "read_dataset with a slug to get the rows. Call explain_dataset for a dataset's columns and method."
     ),
     annotations=READ_ONLY,
 )

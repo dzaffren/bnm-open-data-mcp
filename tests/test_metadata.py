@@ -2,8 +2,9 @@ from pathlib import Path
 
 import httpx2
 import pytest
+from mcp import Client
 
-from bnm_open_data_mcp import bnm, metadata
+from bnm_open_data_mcp import bnm, metadata, server
 
 pytestmark = pytest.mark.anyio
 
@@ -117,3 +118,11 @@ def test_decode_props():
 def test_decode_props_unknown_wrapper():
     with pytest.raises(ValueError):
         metadata.decode_props('{"data":[0,{"when":[3,"2026-11-30"]}]}')
+
+
+async def test_other_tools_point_to_explain():
+    async with Client(server.mcp) as client:
+        tools = {tool.name: tool.description for tool in (await client.list_tools()).tools}
+
+    assert tools["read_dataset"].endswith("Call explain_dataset to learn what each column means and its unit.")
+    assert tools["find_dataset"].endswith("Call explain_dataset for a dataset's columns and method.")
