@@ -51,6 +51,16 @@ async def test_methodology_pending():
     assert result["note"] == "BNM has not published the methodology for this dataset yet."
 
 
+async def test_discontinued():
+    result = await metadata.explain("liquidity_framework_monthly")
+    if result["status"] != "discontinued":
+        pytest.skip("liquidity_framework_monthly is no longer discontinued.")
+
+    assert result["last_observation"] == "May 2015"
+    assert result["next_update"] is None
+    assert result["note"].startswith("BNM no longer updates this dataset. Its last observation is May 2015.")
+
+
 def test_decode_props():
     props = '{"data":[0,{"title":[0,"T"],"notes":[0,null],"fields":[1,[[0,{"name":[0,"date"]}]]]}],"id":[0,"x"]}'
 

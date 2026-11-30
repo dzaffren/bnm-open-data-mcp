@@ -15,6 +15,12 @@ async def explain(slug: str) -> dict:
     async with bnm.client() as http:
         page = await bnm.get(http, f"/data-catalogue/{slug}")
     data = decode_props(find_island(page.text))["data"]
+    discontinued = data["status"] == "discontinued"
+    notes = []
+    if discontinued:
+        notes.append(f"BNM no longer updates this dataset. Its last observation is {data['last_obs']}.")
+    if data["methodology_pending"]:
+        notes.append(_PENDING)
 
     return {
         "dataset": {
@@ -28,13 +34,13 @@ async def explain(slug: str) -> dict:
         "first_observation": data["first_obs"],
         "last_observation": data["last_obs"],
         "last_updated": data["last_updated"],
-        "next_update": data["next_update"],
+        "next_update": None if discontinued else data["next_update"],
         "fields": [_field(field) for field in data["fields"]],
         "methodology": data["methodology"],
         "notes": data["notes"],
         "definitions": data["definitions"],
         "citation": {key: data["cite"][key] for key in _CITE_KEYS},
-        "note": _PENDING if data["methodology_pending"] else None,
+        "note": " ".join(notes) or None,
         "source": bnm.SOURCE,
         "terms_url": bnm.TERMS_URL,
     }
