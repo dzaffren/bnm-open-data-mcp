@@ -3,7 +3,7 @@ from pathlib import Path
 import httpx2
 import pytest
 
-from bnm_open_data_mcp import bnm, catalogue
+from bnm_open_data_mcp import bnm, catalogue, server
 
 pytestmark = pytest.mark.anyio
 
@@ -142,4 +142,8 @@ async def test_no_rows(monkeypatch):
     with pytest.raises(catalogue.CatalogueUnreadable, match=r"^Could not read the data\.bnm\.gov\.my catalogue\.$"):
         await catalogue.find("international reserves")
     assert calls == ["/data-catalogue"]
-    assert issubclass(catalogue.CatalogueUnreadable, bnm.BnmError)
+
+    result = await server.find_dataset("international reserves")
+
+    assert result.is_error
+    assert result.content[0].text == "Could not read the data.bnm.gov.my catalogue."

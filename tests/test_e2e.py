@@ -45,3 +45,24 @@ async def test_stdio_errors(server):
     assert unknown.is_error
     assert unknown.content[0].text == "No dataset named fx_turnover_weekly on data.bnm.gov.my."
     assert zero.is_error
+
+
+async def test_stdio_find_then_read(server):
+    async with Client(server) as client:
+        tools = await client.list_tools()
+        tool = next(t for t in tools.tools if t.name == "find_dataset")
+        assert tool.annotations.read_only_hint is True
+        assert tool.annotations.open_world_hint is True
+
+        found = await client.call_tool("find_dataset", {"query": "international reserves"})
+        assert not found.is_error
+        first = found.structured_content["datasets"][0]
+        assert first["slug"] == "international_reserves_biweekly"
+
+        read = await client.call_tool("read_dataset", {"slug": first["slug"]})
+
+    assert found.structured_content["source"] == "Source: Bank Negara Malaysia"
+    assert '"slug": "international_reserves_biweekly"' in found.content[0].text
+    assert not read.is_error
+    assert read.structured_content["dataset"]["name"] == first["title"]
+    assert read.structured_content["source"] == "Source: Bank Negara Malaysia"

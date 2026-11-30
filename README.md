@@ -39,6 +39,7 @@ No API key is needed. The first start downloads about 50 MB, mostly `pyarrow`. O
 
 ## Tools
 
+- `find_dataset`: datasets that match your words, such as `international reserves`, with each slug, title, frequency and dates. With no words, it lists the 35 catalogue sections.
 - `read_dataset`: the newest rows of one dataset by its slug, such as `fx_turnover_daily`, with its name, URL and latest data date.
 
 ## Source
