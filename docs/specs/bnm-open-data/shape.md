@@ -31,9 +31,9 @@ Done when:
 2. **Cites the source.** Each tool result carries the dataset name, its data.bnm.gov.my URL and its latest data date.
    Met 2026-11-30 by read-dataset: test_stdio_read runs the built package and gets the dataset name, its data.bnm.gov.my URL, its latest data date and the source line.
 3. **One-line install.** A new user adds it to Claude Code with one command and no API key, and the first question works.
-   Owed by registry-listing. Not met at find-dataset on 2026-11-30: the package is not on PyPI yet, so `uvx bnm-open-data-mcp` fails for a new user.
+   Owed by filter-rows. Not met at registry-listing on 2026-11-30: the first release runs after this merge.
 4. **In the registry.** It is listed in the official MCP Registry and installs from there.
-   Owed by registry-listing.
+   Owed by filter-rows. Not met at registry-listing on 2026-11-30: the first release runs after this merge.
 
 ## Problem
 
