@@ -320,9 +320,9 @@ Recorded as D15, D16, D17, D18, D19, D20, D21.
 
 2026-11-30 · 3 raw findings, 3 survived, 3 fixed.
 
-- correctness · `src/bnm_open_data_mcp/bnm.py:83` · `parse_period` fills a default only for a missing part, so month 00 and day 00 give the format error · `d6df501`
-- correctness · `src/bnm_open_data_mcp/bnm.py:213` · an empty filter list on a text column matches no row, not a generic tool error · `3a097ad`
-- correctness · `src/bnm_open_data_mcp/bnm.py:217` · a number too big for the column matches no row, not a generic tool error · `3af9d17`
+- correctness · `src/bnm_open_data_mcp/bnm.py:83` · `parse_period` fills a default only for a missing part, so month 00 and day 00 give the format error · `a5b3999`
+- correctness · `src/bnm_open_data_mcp/bnm.py:213` · an empty filter list on a text column matches no row, not a generic tool error · `3273b62`
+- correctness · `src/bnm_open_data_mcp/bnm.py:217` · a number too big for the column matches no row, not a generic tool error · `f41824a`
 
 ## Open items
 
