@@ -1,6 +1,6 @@
 # find-dataset
 
-**Version:** v1 · **Status:** Refined · **Type:** Feature · **Project type:** API
+**Version:** v1 · **Status:** Built · **Type:** Feature · **Project type:** API
 
 **Shape doc:** docs/specs/bnm-open-data/shape.md
 **Depends on:** read-dataset
@@ -9,21 +9,23 @@ An LLM finds the right data.bnm.gov.my dataset from the words in a plain questio
 
 ## Brief
 
-_Updated 2026-11-30 by /spec find-dataset pause 3._
+_Updated 2026-11-30 by /build find-dataset._
 
 **Where we are**
 
-- Pause 2 is approved. Matches go as objects (O8).
-- Pause 3 is written: the technical plan, in one part of the build (chunk).
-- The catalogue page is 31 KB compressed, loads in 0.17 to 0.30 s, and parses in 0.03 s.
-- 8 open items: 8 resolved, 0 open.
-- 4 decisions are drafted for `DECISIONS.md`, numbered after the 6 from read-dataset.
+- Built on `feat/find-dataset`, on top of read-dataset: 5 scenarios, 23 fast tests pass.
+- The full catalogue test read all 215 datasets with no failure.
+- The e2e test finds "international reserves" through the built wheel, then reads the first match.
+- The 4 decisions are recorded in `DECISIONS.md` (D7 to D10).
+- 3 choices were made without you (O9, O10, O11).
 
 **Your call**
 
-- None. Running `/build find-dataset` approves the plan and the 4 decisions.
+- The first match for "ringgit exchange rate" is the daily 0900 rates, not the monthly rates (O9). Undo: add a tie-break, such as monthly first, in `catalogue.find()`.
+- A single match says "1 dataset matches." (O10). Undo: revert the `fix(find-dataset)` commit.
+- A limit over 50 gives "Asked for 80 matches; the cap is 50." before the usual note (O11). Undo: change the note in `catalogue.find()`.
 
-**Next:** `/build read-dataset` first, then `/build find-dataset`.
+**Next:** `/review find-dataset`
 
 ## Goal
 
@@ -85,7 +87,7 @@ Scenario Outline: Find datasets by words from a question
   Examples:
     | words                  | count | slug                            | title                           |
     | international reserves | 3     | international_reserves_biweekly | Biweekly International Reserves |
-    | ringgit exchange rate  | 6     | exchangerates                   | Monthly Exchange Rates          |
+    | ringgit exchange rate  | 6     | exchangerates_daily_0900        | Daily Exchange Rates (0900)     |
 
 Scenario: More matches than the cap
   Given 35 catalogue datasets match "islamic"
@@ -363,6 +365,9 @@ Recorded as D7, D8, D9, D10.
 | O6 | When does the test that reads all 215 datasets run? It sends about 430 requests and 51 MB. | question | spec p1 | user | Resolved | Weekly in CI, and by hand with a manual button. Pushes run only the fast tests. 2026-11-30 |
 | O7 | What does the tool say when the catalogue page loads but has no dataset rows, for example after a redesign? | question | spec p1 | user | Resolved | The error "Could not read the data.bnm.gov.my catalogue." 2026-11-30 |
 | O8 | Send each match as one object with named fields, or as column names plus value lists like the rows in read-dataset (D6)? For 10 real matches, objects are 4,006 bytes and lists are 3,300, so objects are 18% bigger. | question | spec p2 | user | Resolved | Objects. Each match labels its own fields. 2026-11-30 |
+| O9 | Scenario 1 said the first match for "ringgit exchange rate" is `exchangerates` "Monthly Exchange Rates". All 6 matches have 2 title hits, and the catalogue lists the four daily rate datasets first. | flag | build | user | Decided alone | Chose: keep the ranking rule, and change the example to `exchangerates_daily_0900` "Daily Exchange Rates (0900)". Other: a tie-break that puts monthly first. Undo: add the tie-break in `catalogue.find()`, and put back the old example. 2026-11-30 |
+| O10 | The spec gave the match note only in the plural, so one match read "1 datasets match." | flag | build | user | Decided alone | Chose: "1 dataset matches." Other: the plural text as written. Undo: revert the `fix(find-dataset)` commit. 2026-11-30 |
+| O11 | The spec said the note tells of a limit over 50, but gave no text. | flag | build | user | Decided alone | Chose: "Asked for 80 matches; the cap is 50. Showing 50 of 92 matches.", as `read_dataset` does, with no "Ask for up to 50" advice. Other: new wording. Undo: change the note in `catalogue.find()`. 2026-11-30 |
 
 _Never delete this section or its rows. See references/ledger.md._
 
