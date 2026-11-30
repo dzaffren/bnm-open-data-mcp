@@ -9,22 +9,19 @@
 
 ## Brief
 
-_Updated 2026-11-30 by /build filter-rows._
+_Updated 2026-11-30 by /review filter-rows._
 
 **Where we are**
 
-- Built on `feat/filter-rows`, on top of registry-listing: 5 scenarios, 50 fast tests pass on Python 3.10 and 3.14.
-- The e2e test reads `kijang_emas_daily` for November 2026 with `weight` one_oz through the built wheel, and gets 20 rows.
-- The 7 decisions are recorded in `DECISIONS.md` (D15 to D21).
-- 3 choices were made without you (O7, O8, O9).
+- Reviewed: 3 raw findings, 3 survived, all fixed. 62 fast tests pass on Python 3.10 and 3.14.
+- "2026-00" and "2026-11-00" now give the date format error.
+- An empty filter list, or a number too big for its column, now matches no row instead of failing.
 
 **Your call**
 
-- Every result now has `matched_rows` and `range`, also an unfiltered read (O7). Undo: leave both out when no date or filter is given, in `bnm.read_dataset()`.
-- A filter value is cast to the column's type, so "16798" matches a number column. A value that can't be cast matches nothing and gets the miss note (O8). Undo: raise `BadInput` for a value that can't be cast.
-- Notes for edge cases the spec did not list: "No rows from X on." for an open range, and the miss note only when no value of a list matches (O9). Undo: change `_miss_note()` and the range note in `bnm.py`.
+- None from the review. The choices made without you at /build are in the open-items table, with how to undo each.
 
-**Next:** `/review filter-rows`
+**Next:** `/ship filter-rows`
 
 ## Goal
 
@@ -318,6 +315,14 @@ One part of the build (chunk) holds all 5 file changes. They all serve one tool.
 ### Decisions to record
 
 Recorded as D15, D16, D17, D18, D19, D20, D21.
+
+## Review
+
+2026-11-30 · 3 raw findings, 3 survived, 3 fixed.
+
+- correctness · `src/bnm_open_data_mcp/bnm.py:83` · `parse_period` fills a default only for a missing part, so month 00 and day 00 give the format error · `d23d4fc`
+- correctness · `src/bnm_open_data_mcp/bnm.py:213` · an empty filter list on a text column matches no row, not a generic tool error · `d249a7c`
+- correctness · `src/bnm_open_data_mcp/bnm.py:217` · a number too big for the column matches no row, not a generic tool error · `9f510c3`
 
 ## Open items
 
