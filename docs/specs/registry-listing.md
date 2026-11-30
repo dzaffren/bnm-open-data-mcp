@@ -9,24 +9,17 @@ Each release of `bnm-open-data-mcp` is listed in the official MCP Registry as `i
 
 ## Brief
 
-_Updated 2026-11-30 by /build registry-listing._
+_Updated 2026-11-30 by /review registry-listing._
 
 **Where we are**
 
-- Built on `feat/registry-listing`, on top of find-dataset: 5 scenarios, 28 fast tests pass on Python 3.10 and 3.14.
-- `server.json` passes its schema, and actionlint passes on all 5 workflows.
-- The listing check can run for real only after the first tag. It was proved against the existing `io.github.pipeworx-io/bnm-my` entry, and against a local 0.1.0 wheel.
-- Today `uv run pytest -m listing` fails with "io.github.dzaffren/bnm-open-data-mcp is not in the MCP Registry.", as expected before the first release.
-- The 4 decisions are recorded in `DECISIONS.md` (D11 to D14).
-- 3 choices were made without you (O6, O7, O8).
+- Reviewed: 0 raw findings. Clean. 29 fast tests pass, with the read-dataset fixes merged in.
 
 **Your call**
 
-- The version check reads `version = "..."` with a regex, not `tomllib`, so it runs on Python 3.10 (O6). Undo: add `tomli` to the dev group and use it.
-- A missing entry costs a second GET, to tell "no such name" from "no such version" (O7). Undo: use one message for both, in `tests/test_listing.py`.
-- The version check also compares `packages[0].version`, and adds ", server.json package 0.1.0" to the message when only that differs (O8). Undo: drop the package check in `scripts/check_versions.py`.
+- None from the review. The choices made without you at /build are in the open-items table, with how to undo each.
 
-**Next:** `/review registry-listing`
+**Next:** `/ship registry-listing`
 
 ## Goal
 
@@ -320,6 +313,10 @@ One part of the build (chunk) holds all 9 file changes. They form one release pa
 ### Decisions to record
 
 Recorded as D11, D12, D13, D14.
+
+## Review
+
+2026-11-30 · 0 raw findings, 0 survived. Clean.
 
 ## Open items
 
