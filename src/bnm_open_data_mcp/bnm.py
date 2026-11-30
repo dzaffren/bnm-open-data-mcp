@@ -46,16 +46,20 @@ async def read_dataset(slug: str, limit: int = DEFAULT_LIMIT) -> dict:
     table = _newest(parquet, min(limit, MAX_LIMIT))
     columns = table.column_names
     rows = [list(row) for row in zip(*(map(_cell, table.column(c).to_pylist()) for c in columns))]
-    dates = parquet.read(columns=["date"]).column("date")
-    latest = pc.max(dates).as_py()
-    note = f"Showing the newest {len(rows):,} of {total:,} rows."
+    truncated = total > len(rows)
+    note = f"Showing the newest {len(rows):,} of {total:,} rows." if truncated else f"Showing all {total:,} rows."
     if limit > MAX_LIMIT:
         note = f"Asked for {limit:,} rows; the cap is {MAX_LIMIT:,}. {note}"
-    if pc.all(pc.equal(pc.day(dates), 1)).as_py():
-        note += (
-            f" Each row is dated the first day of its period, so {latest.isoformat()} is the period"
-            f" that starts on 1 {latest:%B} {latest.year}."
-        )
+    latest = "not dated"
+    if "date" in parquet.schema_arrow.names:
+        dates = parquet.read(columns=["date"]).column("date")
+        newest = pc.max(dates).as_py()
+        latest = newest.isoformat()
+        if pc.all(pc.equal(pc.day(dates), 1)).as_py():
+            note += (
+                f" Each row is dated the first day of its period, so {latest} is the period"
+                f" that starts on {newest.day} {newest:%B} {newest.year}."
+            )
 
     return {
         "dataset": {
@@ -64,10 +68,10 @@ async def read_dataset(slug: str, limit: int = DEFAULT_LIMIT) -> dict:
             "description": html.unescape(_DESCRIPTION.search(page.text).group(1)),
             "url": dataset_url(slug),
         },
-        "latest_data_date": latest.isoformat(),
+        "latest_data_date": latest,
         "total_rows": total,
         "returned_rows": len(rows),
-        "truncated": total > len(rows),
+        "truncated": truncated,
         "note": note,
         "columns": columns,
         "rows": rows,

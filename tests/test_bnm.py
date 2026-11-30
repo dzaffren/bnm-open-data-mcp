@@ -54,3 +54,13 @@ async def test_no_period_note_on_daily_data():
     result = await bnm.read_dataset("fx_turnover_daily")
 
     assert "first day of its period" not in result["note"]
+
+
+async def test_undated():
+    result = await bnm.read_dataset("bond_ratings")
+
+    assert result["returned_rows"] == 24
+    assert result["total_rows"] == 24
+    assert result["truncated"] is False
+    assert result["latest_data_date"] == "not dated"
+    assert result["note"] == "Showing all 24 rows."
