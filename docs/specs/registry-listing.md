@@ -316,33 +316,7 @@ One part of the build (chunk) holds all 9 file changes. They form one release pa
 
 ### Decisions to record
 
-## D11 · 2026-11-30 · Publish the registry listing with GitHub OIDC on each tag
-
-Why: each release is listed with no manual step, and no token is stored. The registry's guide calls OIDC the recommended method.
-Rejected: by hand with `mcp-publisher` (a release can go unlisted), a stored GitHub token (it can leak, and needs a protected environment).
-Source: specs/registry-listing.md
-Status: active
-
-## D12 · 2026-11-30 · Check the listing by running exactly what the entry names
-
-Why: no client is confirmed to install straight from the registry. Reading the entry, then starting its package and version with `uvx`, is what a registry client would do.
-Rejected: a test in a real client (no client is confirmed, and it can't run in CI).
-Source: specs/registry-listing.md
-Status: active
-
-## D13 · 2026-11-30 · List the server as "BNM Open Data (unofficial)"
-
-Why: the BNM terms forbid implying endorsement. The description also says "Not affiliated with Bank Negara Malaysia", in 99 characters.
-Rejected: "BNM Open Data" with a short description (could read as an official BNM server).
-Source: specs/registry-listing.md
-Status: active
-
-## D14 · 2026-11-30 · Check the registry listing each week
-
-Why: the registry is in preview and may reset its data. A weekly check finds a lost listing within 7 days.
-Rejected: no check (a lost listing goes unseen until the next release).
-Source: specs/registry-listing.md
-Status: active
+Recorded as D11, D12, D13, D14.
 
 ## Open items
 
