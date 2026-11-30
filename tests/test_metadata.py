@@ -42,6 +42,15 @@ async def test_explain():
     assert result["terms_url"] == "https://data.bnm.gov.my/terms-of-use"
 
 
+async def test_methodology_pending():
+    result = await metadata.explain("auction_results")
+    if result["methodology"] is not None:
+        pytest.skip("BNM has published the methodology for auction_results.")
+
+    assert len(result["fields"]) == 19
+    assert result["note"] == "BNM has not published the methodology for this dataset yet."
+
+
 def test_decode_props():
     props = '{"data":[0,{"title":[0,"T"],"notes":[0,null],"fields":[1,[[0,{"name":[0,"date"]}]]]}],"id":[0,"x"]}'
 

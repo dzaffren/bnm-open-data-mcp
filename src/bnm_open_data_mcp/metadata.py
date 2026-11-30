@@ -7,6 +7,7 @@ from bnm_open_data_mcp import bnm
 
 _FIELD_KEYS = ("name", "type", "title", "description")
 _CITE_KEYS = ("author", "title", "year", "url")
+_PENDING = "BNM has not published the methodology for this dataset yet."
 
 
 async def explain(slug: str) -> dict:
@@ -33,7 +34,7 @@ async def explain(slug: str) -> dict:
         "notes": data["notes"],
         "definitions": data["definitions"],
         "citation": {key: data["cite"][key] for key in _CITE_KEYS},
-        "note": None,
+        "note": _PENDING if data["methodology_pending"] else None,
         "source": bnm.SOURCE,
         "terms_url": bnm.TERMS_URL,
     }
