@@ -12,3 +12,4 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Add it to Claude Code with one command, `claude mcp add bnm-open-data -- uvx bnm-open-data-mcp`, with no API key.
 - Find a dataset from the words of a question, such as "international reserves", or list the 35 catalogue sections, with `find_dataset`.
 - Find and install the server from the official MCP Registry, as `io.github.dzaffren/bnm-open-data-mcp`.
+- Read only the rows a question needs: give `read_dataset` a date range, such as `2026-11`, and column values, such as `{"weight": "one_oz"}`.

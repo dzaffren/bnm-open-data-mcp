@@ -1,6 +1,6 @@
 # filter-rows
 
-**Version:** v1 · **Status:** Built · **Type:** Enhancement · **Project type:** API
+**Version:** v1 · **Status:** Shipped · **Type:** Enhancement · **Project type:** API
 
 **Shape doc:** docs/specs/bnm-open-data/shape.md
 **Depends on:** read-dataset
@@ -9,19 +9,18 @@
 
 ## Brief
 
-_Updated 2026-11-30 by /review filter-rows._
+_Updated 2026-11-30 by /ship filter-rows._
 
 **Where we are**
 
-- Reviewed: 3 raw findings, 3 survived, all fixed. 62 fast tests pass on Python 3.10 and 3.14.
-- "2026-00" and "2026-11-00" now give the date format error.
-- An empty filter list, or a number too big for its column, now matches no row instead of failing.
+- Shipped: `read_dataset` takes `start_date`, `end_date` and `filters`.
+- 3 review findings, all fixed. No release: publishing stays parked.
 
 **Your call**
 
-- None from the review. The choices made without you at /build are in the open-items table, with how to undo each.
+- None. The choices made without you are O7, O8 and O9 in the open-items table.
 
-**Next:** `/ship filter-rows`
+**Next:** `/ship explain-dataset`
 
 ## Goal
 
@@ -320,9 +319,9 @@ Recorded as D15, D16, D17, D18, D19, D20, D21.
 
 2026-11-30 · 3 raw findings, 3 survived, 3 fixed.
 
-- correctness · `src/bnm_open_data_mcp/bnm.py:83` · `parse_period` fills a default only for a missing part, so month 00 and day 00 give the format error · `a5b3999`
-- correctness · `src/bnm_open_data_mcp/bnm.py:213` · an empty filter list on a text column matches no row, not a generic tool error · `3273b62`
-- correctness · `src/bnm_open_data_mcp/bnm.py:217` · a number too big for the column matches no row, not a generic tool error · `f41824a`
+- correctness · `src/bnm_open_data_mcp/bnm.py:83` · `parse_period` fills a default only for a missing part, so month 00 and day 00 give the format error · `685dd11`
+- correctness · `src/bnm_open_data_mcp/bnm.py:213` · an empty filter list on a text column matches no row, not a generic tool error · `f541d3a`
+- correctness · `src/bnm_open_data_mcp/bnm.py:217` · a number too big for the column matches no row, not a generic tool error · `9713af0`
 
 ## Open items
 
