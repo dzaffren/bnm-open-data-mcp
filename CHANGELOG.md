@@ -10,3 +10,4 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - Read the newest rows of any data.bnm.gov.my dataset by its slug, with the dataset name, its URL, the latest data date and "Source: Bank Negara Malaysia".
 - Add it to Claude Code with one command, `claude mcp add bnm-open-data -- uvx bnm-open-data-mcp`, with no API key.
+- Find a dataset from the words of a question, such as "international reserves", or list the 35 catalogue sections, with `find_dataset`.

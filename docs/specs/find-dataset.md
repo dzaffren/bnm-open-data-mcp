@@ -1,6 +1,6 @@
 # find-dataset
 
-**Version:** v1 · **Status:** Built · **Type:** Feature · **Project type:** API
+**Version:** v1 · **Status:** Shipped · **Type:** Feature · **Project type:** API
 
 **Shape doc:** docs/specs/bnm-open-data/shape.md
 **Depends on:** read-dataset
@@ -9,17 +9,21 @@ An LLM finds the right data.bnm.gov.my dataset from the words in a plain questio
 
 ## Brief
 
-_Updated 2026-11-30 by /review find-dataset._
+_Updated 2026-11-30 by /ship find-dataset._
 
 **Where we are**
 
-- Reviewed: 0 raw findings. Clean. 24 fast tests pass, with the read-dataset fixes merged in.
+- Shipped: `find_dataset` finds a dataset from the words of a question, and lists the sections when the words miss.
+- Reviewed: 0 raw findings. Clean.
+- The weekly job reads all 215 datasets each Monday.
 
 **Your call**
 
-- None from the review. The choices made without you at /build are in the open-items table, with how to undo each.
+- The first match for "ringgit exchange rate" is the daily 0900 rates, not the monthly rates (O9). Undo: add a tie-break in `catalogue.find()`.
+- A single match says "1 dataset matches." (O10). Undo: revert the `fix(find-dataset)` commit.
+- A limit over 50 gives the same kind of cap note as `read_dataset` (O11). Undo: change the note in `catalogue.find()`.
 
-**Next:** `/ship find-dataset`
+**Next:** `/zuko:ship registry-listing`
 
 ## Goal
 

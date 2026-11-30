@@ -19,6 +19,7 @@ It lets an LLM client read BNM statistics.
 ## Features
 
 - An LLM client reads the latest rows of any data.bnm.gov.my dataset by its slug, with the source attached.
+- An LLM finds the right data.bnm.gov.my dataset from the words in a plain question, then reads it with `read_dataset`.
 
 ## Docs
 
