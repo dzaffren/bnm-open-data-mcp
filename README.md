@@ -1,5 +1,7 @@
 # BNMOpenDataMCP
 
+<!-- mcp-name: io.github.dzaffren/bnm-open-data-mcp -->
+
 <!-- zuko:start — generated from OVERVIEW.md; edit that file, not this block -->
 
 ## What it does
@@ -20,6 +22,7 @@ It lets an LLM client read BNM statistics.
 
 - An LLM client reads the latest rows of any data.bnm.gov.my dataset by its slug, with the source attached.
 - An LLM finds the right data.bnm.gov.my dataset from the words in a plain question, then reads it with `read_dataset`.
+- Each release lists the server in the official MCP Registry as "BNM Open Data (unofficial)", and a check confirms it installs and answers.
 
 ## Docs
 

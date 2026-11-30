@@ -9,8 +9,29 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       id-token: write
+    outputs:
+      version: ${{ steps.versions.outputs.version }}
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.4.0
+      - id: versions
+        run: |
+          uv run --no-project python scripts/check_versions.py "$GITHUB_REF_NAME"
+          echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
       - run: uv build
       - run: uv publish
+
+  registry:
+    needs: pypi
+    permissions:
+      id-token: write
+      contents: read
+    uses: ./.github/workflows/registry-publish.yml
+
+  listing:
+    needs: [pypi, registry]
+    permissions:
+      contents: read
+    uses: ./.github/workflows/listing-check.yml
+    with:
+      version: ${{ needs.pypi.outputs.version }}

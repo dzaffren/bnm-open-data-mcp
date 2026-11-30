@@ -1,6 +1,6 @@
 # BNMOpenDataMCP · architecture
 
-**Status:** Active · **Updated:** 2026-11-30 by /ship find-dataset
+**Status:** Active · **Updated:** 2026-11-30 by /ship registry-listing
 
 ## Context
 
@@ -28,3 +28,21 @@ flowchart LR
 | `bnm.py` | `src/bnm_open_data_mcp/` | Gets a dataset page and its Parquet file at the same time, and reads the newest rows with the source line. |
 | `catalogue.py` | `src/bnm_open_data_mcp/` | Reads the 215 rows of the catalogue page from their `data-*` attributes, and searches them by word starts. |
 | `full-catalogue.yml` | `.github/workflows/` | Each Monday, reads every catalogue dataset, so a broken one shows within 7 days. |
+
+### Release
+
+```mermaid
+flowchart LR
+    T[tag v*] -- "check_versions.py" --> P[publish.yml: PyPI]
+    P -- "calls" --> R[registry-publish.yml]
+    R -- "server.json, OIDC" --> MR[MCP Registry]
+    R -- "calls with the version" --> L[listing-check.yml]
+    L -- "uvx bnm-open-data-mcp==version" --> MR
+```
+
+| Component | Folder | What it does |
+| --------- | ------ | ------------ |
+| `server.json` | repo root | The MCP Registry entry: name, title, description and the PyPI package. |
+| `check_versions.py` | `scripts/` | Stops a release before any upload when the tag, `pyproject.toml` and `server.json` disagree. |
+| `registry-publish.yml` | `.github/workflows/` | Waits for PyPI, checks the `mcp-publisher` signature, and publishes `server.json` with GitHub OIDC. |
+| `listing-check.yml` | `.github/workflows/` | After each release and each Monday, reads the registry entry and starts the package it names. |
