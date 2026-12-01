@@ -4,7 +4,7 @@
   "title": "BNM Open Data (unofficial)",
   "description": "Search and read the 215 open datasets on data.bnm.gov.my. Not affiliated with Bank Negara Malaysia.",
   "repository": {
-    "url": "https://github.com/dzaffren/bnm-open-data-mcp",
+    "url": "https://github.com/dzaffren/bnmopendata",
     "source": "github"
   },
   "version": "0.1.0",
