@@ -41,7 +41,8 @@ async def test_stdio_read(server):
 async def test_stdio_filtered_read(server):
     async with Client(server) as client:
         result = await client.call_tool(
-            "read_dataset", {"slug": "kijang_emas_daily", "start_date": "2026-11", "filters": {"weight": "one_oz"}}
+            "read_dataset",
+            {"slug": "kijang_emas_daily", "start_date": "2026-11", "end_date": "2026-11", "filters": {"weight": "one_oz"}},
         )
 
     assert not result.is_error
