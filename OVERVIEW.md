@@ -1,16 +1,16 @@
-# BNMOpenDataMCP
+# bnmopendata
 
-**Status:** Active · **Updated:** 2026-12-01 by /ship local-install
+**Status:** Active · **Updated:** 2026-12-01 by the repo rename
 
-An MCP server for Bank Negara Malaysia open data (data.bnm.gov.my).
-It lets an LLM client read BNM statistics.
+Exploring Bank Negara Malaysia open data (data.bnm.gov.my).
+Its first part is an MCP server that lets an LLM client read BNM statistics.
 
 ## Run it
 
 | Task    | Command                                                      |
 | ------- | ------------------------------------------------------------ |
 | install | `uv sync`                                                    |
-| run     | `uv run bnm-open-data-mcp` (users: `uvx --from https://github.com/dzaffren/bnm-open-data-mcp/archive/refs/heads/main.zip bnm-open-data-mcp`) |
+| run     | `uv run bnm-open-data-mcp` (users: `uvx --from https://github.com/dzaffren/bnmopendata/archive/refs/heads/main.zip bnm-open-data-mcp`) |
 | test    | `uv run pytest`                                              |
 | lint    | not set up                                                   |
 

@@ -1,4 +1,4 @@
-# BNMOpenDataMCP
+# bnmopendata
 
 <!-- mcp-name: io.github.dzaffren/bnm-open-data-mcp -->
 
@@ -6,17 +6,17 @@
 
 ## What it does
 
-An MCP server for Bank Negara Malaysia open data (data.bnm.gov.my).
-It lets an LLM client read BNM statistics.
+Exploring Bank Negara Malaysia open data (data.bnm.gov.my).
+Its first part is an MCP server that lets an LLM client read BNM statistics.
 
 ## Install and run
 
-| Task    | Command                                                                                                                                      |
-| ------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| install | `uv sync`                                                                                                                                    |
-| run     | `uv run bnm-open-data-mcp` (users: `uvx --from https://github.com/dzaffren/bnm-open-data-mcp/archive/refs/heads/main.zip bnm-open-data-mcp`) |
-| test    | `uv run pytest`                                                                                                                              |
-| lint    | not set up                                                                                                                                   |
+| Task    | Command                                                                                                                                |
+| ------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| install | `uv sync`                                                                                                                              |
+| run     | `uv run bnm-open-data-mcp` (users: `uvx --from https://github.com/dzaffren/bnmopendata/archive/refs/heads/main.zip bnm-open-data-mcp`) |
+| test    | `uv run pytest`                                                                                                                        |
+| lint    | not set up                                                                                                                             |
 
 ## Features
 
@@ -39,21 +39,21 @@ It lets an LLM client read BNM statistics.
 ## Install
 
 ```sh
-claude mcp add bnm-open-data -- uvx --from https://github.com/dzaffren/bnm-open-data-mcp/archive/refs/heads/main.zip bnm-open-data-mcp
+claude mcp add bnm-open-data -- uvx --from https://github.com/dzaffren/bnmopendata/archive/refs/heads/main.zip bnm-open-data-mcp
 ```
 
-You need only uv: no API key and no git. The first start downloads about 50 MB, mostly `pyarrow`. On a slow line, install it ahead of time with `uv tool install https://github.com/dzaffren/bnm-open-data-mcp/archive/refs/heads/main.zip`.
+You need only uv: no API key and no git. The first start downloads about 50 MB, mostly `pyarrow`. On a slow line, install it ahead of time with `uv tool install https://github.com/dzaffren/bnmopendata/archive/refs/heads/main.zip`.
 
 To get the newest code from main, run this once. It starts the server, so press Ctrl+C to stop it.
 
 ```sh
-uvx --refresh --from https://github.com/dzaffren/bnm-open-data-mcp/archive/refs/heads/main.zip bnm-open-data-mcp
+uvx --refresh --from https://github.com/dzaffren/bnmopendata/archive/refs/heads/main.zip bnm-open-data-mcp
 ```
 
 If you installed it ahead of time with `uv tool install`, `--refresh` keeps the installed copy. Run this instead:
 
 ```sh
-uv tool install --reinstall https://github.com/dzaffren/bnm-open-data-mcp/archive/refs/heads/main.zip
+uv tool install --reinstall https://github.com/dzaffren/bnmopendata/archive/refs/heads/main.zip
 ```
 
 ## Tools

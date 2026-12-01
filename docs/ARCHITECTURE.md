@@ -1,4 +1,4 @@
-# BNMOpenDataMCP · architecture
+# bnmopendata · architecture
 
 **Status:** Active · **Updated:** 2026-11-30 by /ship explain-dataset
 

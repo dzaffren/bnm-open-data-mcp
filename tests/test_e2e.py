@@ -105,7 +105,7 @@ async def test_stdio_explain(server):
 def github_zip(tmp_path_factory):
     out = tmp_path_factory.mktemp("zip") / "main.zip"
     subprocess.run(
-        ["git", "archive", "--format=zip", "--prefix=bnm-open-data-mcp-main/", "-o", str(out), "HEAD"],
+        ["git", "archive", "--format=zip", "--prefix=bnmopendata-main/", "-o", str(out), "HEAD"],
         check=True,
         capture_output=True,
     )
@@ -123,7 +123,7 @@ async def test_zip_install(github_zip):
     assert result.structured_content["source"] == "Source: Bank Negara Malaysia"
 
 
-GITHUB_ZIP = "https://github.com/dzaffren/bnm-open-data-mcp/archive/refs/heads/main.zip"
+GITHUB_ZIP = "https://github.com/dzaffren/bnmopendata/archive/refs/heads/main.zip"
 
 
 def test_readme_install_command():
