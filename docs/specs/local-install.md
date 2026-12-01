@@ -9,19 +9,20 @@ The README gives one command that installs the server from the GitHub zip of mai
 
 ## Brief
 
-_Updated 2026-11-30 by /build local-install._
+_Updated 2026-12-01 by /review local-install._
 
 **Where we are**
 
-- Built in one part (chunk): 2 tests added, 74 fast tests pass.
-- The e2e test `test_zip_install` passes: a zip of HEAD installs with `uvx --from`, lists the 3 tools and reads `external_reserves_monthly`.
-- The README and `OVERVIEW.md` give the GitHub zip command, with a `--refresh` line. No flag: the short route (light path).
+- Reviewed: 1 raw finding, 1 survived, 1 fixed in `6729f8d`.
+- The README now tells users who ran `uv tool install` to run `uv tool install --reinstall` for a newer main.
+- 72 tests pass. 2 kijang_emas tests fail on main too: BNM published a December row (O7).
 
 **Your call**
 
-- None. No choice was made without you.
+- The README adds a reinstall line (O6). Undo: `git revert 6729f8d`, then remove the `uv tool install` line.
+- The 2 stale kijang_emas tests stay red on this branch (O7). Undo: fix them on a `fix/` branch through `/debug`, or ask for the fix here.
 
-**Next:** `/review local-install`
+**Next:** `/ship local-install`
 
 ## Goal
 
@@ -82,6 +83,7 @@ Scenario: The README gives only the GitHub command
   Then it shows the command with the GitHub zip of main
   And the ahead-of-time install uses the same zip URL
   And it says to run the uvx command once with --refresh to get a newer main
+  And it says to run "uv tool install --reinstall" with the same zip URL after an ahead-of-time install
   And no line says "uvx bnm-open-data-mcp" or "uv tool install bnm-open-data-mcp"
 ```
 
@@ -148,7 +150,7 @@ The test makes the same zip that GitHub serves, installs it the way the README d
 
 | File | What changes | Why |
 | --- | --- | --- |
-| `README.md:38-45` | The Install command becomes `claude mcp add bnm-open-data -- uvx --from https://github.com/dzaffren/bnm-open-data-mcp/archive/refs/heads/main.zip bnm-open-data-mcp`. The ahead-of-time line becomes `uv tool install` with the same URL. Plus one update line: to get a newer main, run the `uvx` command once with `--refresh` (O5). | Scenarios 1 and 2. |
+| `README.md:38-45` | The Install command becomes `claude mcp add bnm-open-data -- uvx --from https://github.com/dzaffren/bnm-open-data-mcp/archive/refs/heads/main.zip bnm-open-data-mcp`. The ahead-of-time line becomes `uv tool install` with the same URL. Plus one update line: to get a newer main, run the `uvx` command once with `--refresh` (O5). After an ahead-of-time install, `uv tool install --reinstall` with the same URL instead (O6). | Scenarios 1 and 2. |
 | `OVERVIEW.md:13` | The users' run command uses the same `uvx --from` URL. `render-readme-block.sh --write` copies it into the README block. | Scenario 2. |
 | `tests/test_e2e.py` | New fixture `github_zip`: `git archive` HEAD to a zip. New `test_zip_install`: start the server with `uvx --from` the zip, list the 3 tools, read `external_reserves_monthly`. New `test_readme_install_command`: the Install section has the zip URL in both commands and the `--refresh` line, and no PyPI-only command. | Scenarios 1 and 2. |
 
@@ -197,6 +199,12 @@ One part of the build (chunk) holds all 3 file changes.
 
 Recorded as D27, D28.
 
+## Review
+
+2026-12-01 · 1 raw finding, 1 survived, 1 fixed.
+
+- correctness · `README.md:47` · tell users who ran `uv tool install` to run `uv tool install --reinstall` for a newer main · `6729f8d`
+
 ## Open items
 
 | ID | What | Type | Raised at | Owner | Status | Answer |
@@ -206,6 +214,8 @@ Recorded as D27, D28.
 | O3 | Does the command track main, or pin one commit? | question | spec p1 | user | Resolved | Track main. 2026-11-30 |
 | O4 | Does `uvx --from` take a local zip made with `git archive`? | unproven | spec p3 | user | Resolved | Yes. Checked on 2026-11-30: a zip of HEAD installed 30 packages and started. 2026-11-30 |
 | O5 | Does `uvx` get a newer main without `--refresh`? GitHub's zip gives an ETag and no Cache-Control, and the version stays 0.1.0. Not tested. | unproven | spec p3 | user | Accepted risk | Not tested. The README tells users to run the `uvx` command once with `--refresh` to get a newer main. That is correct whatever uv's cache does. 2026-11-30 |
+| O6 | Scenario 2 said only "And it says to run the uvx command once with --refresh to get a newer main". After `uv tool install`, `uvx --refresh` keeps the installed copy (checked on uv 0.12.0). | flag | review | user | Decided alone | Chose: the README adds `uv tool install --reinstall <zip URL>` for users who installed ahead of time, and scenario 2 checks it. Other: drop the ahead-of-time install line from the README. Undo: `git revert 6729f8d`, then remove the `uv tool install` line. 2026-12-01 |
+| O7 | `tests/test_bnm.py::test_series_over_period` and `tests/test_e2e.py::test_stdio_filtered_read` fail: they read kijang_emas_daily from 2026-11 with no end date, and BNM published a 2026-12-01 row, so 21 rows match, not 20. Neither file's test changed on this branch; main fails the same way. | flag | review | user | Decided alone | Chose: leave both red on this branch. Other: give both tests an end date of 2026-11 here. Undo: fix them on a `fix/` branch through `/debug`, or ask for the fix on this branch. 2026-12-01 |
 
 _Never delete this section or its rows. See references/ledger.md._
 
