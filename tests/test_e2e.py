@@ -132,5 +132,6 @@ def test_readme_install_command():
     assert f"claude mcp add bnm-open-data -- uvx --from {GITHUB_ZIP} bnm-open-data-mcp" in install
     assert f"uv tool install {GITHUB_ZIP}" in install
     assert f"uvx --refresh --from {GITHUB_ZIP} bnm-open-data-mcp" in install
+    assert f"uv tool install --reinstall {GITHUB_ZIP}" in install
     assert "uvx bnm-open-data-mcp" not in readme
     assert "uv tool install bnm-open-data-mcp" not in readme

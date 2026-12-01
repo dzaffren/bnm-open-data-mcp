@@ -49,6 +49,12 @@ To get the newest code from main, run this once. It starts the server, so press 
 uvx --refresh --from https://github.com/dzaffren/bnm-open-data-mcp/archive/refs/heads/main.zip bnm-open-data-mcp
 ```
 
+If you installed it ahead of time with `uv tool install`, `--refresh` keeps the installed copy. Run this instead:
+
+```sh
+uv tool install --reinstall https://github.com/dzaffren/bnm-open-data-mcp/archive/refs/heads/main.zip
+```
+
 ## Tools
 
 - `find_dataset`: datasets that match your words, such as `international reserves`, with each slug, title, frequency and dates. With no words, it lists the 35 catalogue sections.
