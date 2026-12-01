@@ -1,6 +1,6 @@
 # BNM open data MCP
 
-**Project type:** API / service · **Status:** Shaped
+**Project type:** API / service · **Status:** Done
 
 ## Brief
 
@@ -31,7 +31,7 @@ Done when:
 2. **Cites the source.** Each tool result carries the dataset name, its data.bnm.gov.my URL and its latest data date.
    Met 2026-11-30 by read-dataset: test_stdio_read runs the built package and gets the dataset name, its data.bnm.gov.my URL, its latest data date and the source line.
 3. **One-line install from GitHub.** A new user adds it to Claude Code with one command from the GitHub repo and no API key, and the first question works.
-   Owed by local-install.
+   Met 2026-12-01 by local-install: test_zip_install installs a zip of HEAD with uvx --from, lists the 3 tools and reads external_reserves_monthly with the source line.
 
 ## Problem
 
