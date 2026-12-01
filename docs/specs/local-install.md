@@ -1,6 +1,6 @@
 # local-install
 
-**Version:** v1 · **Status:** Built · **Type:** Enhancement · **Project type:** API
+**Version:** v1 · **Status:** Shipped · **Type:** Enhancement · **Project type:** API
 
 **Shape doc:** docs/specs/bnm-open-data/shape.md
 **Depends on:** read-dataset
@@ -9,20 +9,19 @@ The README gives one command that installs the server from the GitHub zip of mai
 
 ## Brief
 
-_Updated 2026-12-01 by /review local-install._
+_Updated 2026-12-01 by /ship local-install._
 
 **Where we are**
 
-- Reviewed: 1 raw finding, 1 survived, 1 fixed in `6729f8d`.
-- The README now tells users who ran `uv tool install` to run `uv tool install --reinstall` for a newer main.
-- 72 tests pass. 2 kijang_emas tests fail on main too: BNM published a December row (O7).
+- Shipped: the README installs the server from the GitHub zip of main.
+- All 6 slices of bnm-open-data are shipped.
 
 **Your call**
 
 - The README adds a reinstall line (O6). Undo: `git revert 6729f8d`, then remove the `uv tool install` line.
-- The 2 stale kijang_emas tests stay red on this branch (O7). Undo: fix them on a `fix/` branch through `/debug`, or ask for the fix here.
+- The 2 stale kijang_emas tests stay red (O7). Undo: fix them on a `fix/` branch through `/debug`.
 
-**Next:** `/ship local-install`
+**Next:** none in this shape. The release is the later idea `bnm-open-data-release`, through `/shape`, once the conflict of interest is cleared.
 
 ## Goal
 

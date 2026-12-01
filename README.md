@@ -25,6 +25,7 @@ It lets an LLM client read BNM statistics.
 - Each release lists the server in the official MCP Registry as "BNM Open Data (unofficial)", and a check confirms it installs and answers.
 - `read_dataset` takes a date range and column filters, so the LLM reads only the rows a question needs.
 - A new tool, `explain_dataset`, tells the LLM what each column of a dataset means, its unit and its codes, and how BNM compiles the data.
+- The README gives one command that installs the server from the GitHub zip of main, with only uv on the machine.
 
 ## Docs
 
