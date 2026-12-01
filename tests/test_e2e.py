@@ -1,4 +1,5 @@
 import subprocess
+from pathlib import Path
 
 import pytest
 from mcp import Client
@@ -40,7 +41,8 @@ async def test_stdio_read(server):
 async def test_stdio_filtered_read(server):
     async with Client(server) as client:
         result = await client.call_tool(
-            "read_dataset", {"slug": "kijang_emas_daily", "start_date": "2026-11", "filters": {"weight": "one_oz"}}
+            "read_dataset",
+            {"slug": "kijang_emas_daily", "start_date": "2026-11", "end_date": "2026-11", "filters": {"weight": "one_oz"}},
         )
 
     assert not result.is_error
@@ -97,3 +99,40 @@ async def test_stdio_explain(server):
     assert [field["name"] for field in data["fields"]] == ["date", "weight", "selling", "buying"]
     assert data["source"] == "Source: Bank Negara Malaysia"
     assert '"source": "Source: Bank Negara Malaysia"' in result.content[0].text
+
+
+@pytest.fixture(scope="module")
+def github_zip(tmp_path_factory):
+    out = tmp_path_factory.mktemp("zip") / "main.zip"
+    subprocess.run(
+        ["git", "archive", "--format=zip", "--prefix=bnm-open-data-mcp-main/", "-o", str(out), "HEAD"],
+        check=True,
+        capture_output=True,
+    )
+    return out
+
+
+async def test_zip_install(github_zip):
+    server = StdioServerParameters(command="uvx", args=["--from", str(github_zip), "bnm-open-data-mcp"])
+    async with Client(server) as client:
+        tools = await client.list_tools()
+        result = await client.call_tool("read_dataset", {"slug": "external_reserves_monthly"})
+
+    assert sorted(t.name for t in tools.tools) == ["explain_dataset", "find_dataset", "read_dataset"]
+    assert not result.is_error
+    assert result.structured_content["source"] == "Source: Bank Negara Malaysia"
+
+
+GITHUB_ZIP = "https://github.com/dzaffren/bnm-open-data-mcp/archive/refs/heads/main.zip"
+
+
+def test_readme_install_command():
+    readme = (Path(__file__).parent.parent / "README.md").read_text()
+    install = readme.split("## Install\n", 1)[1].split("\n## ", 1)[0]
+
+    assert f"claude mcp add bnm-open-data -- uvx --from {GITHUB_ZIP} bnm-open-data-mcp" in install
+    assert f"uv tool install {GITHUB_ZIP}" in install
+    assert f"uvx --refresh --from {GITHUB_ZIP} bnm-open-data-mcp" in install
+    assert f"uv tool install --reinstall {GITHUB_ZIP}" in install
+    assert "uvx bnm-open-data-mcp" not in readme
+    assert "uv tool install bnm-open-data-mcp" not in readme

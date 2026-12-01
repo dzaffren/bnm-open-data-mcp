@@ -1,6 +1,6 @@
 # BNMOpenDataMCP
 
-**Status:** Active · **Updated:** 2026-11-30 by /ship explain-dataset
+**Status:** Active · **Updated:** 2026-12-01 by /ship local-install
 
 An MCP server for Bank Negara Malaysia open data (data.bnm.gov.my).
 It lets an LLM client read BNM statistics.
@@ -10,7 +10,7 @@ It lets an LLM client read BNM statistics.
 | Task    | Command                                                      |
 | ------- | ------------------------------------------------------------ |
 | install | `uv sync`                                                    |
-| run     | `uv run bnm-open-data-mcp` (users: `uvx bnm-open-data-mcp`) |
+| run     | `uv run bnm-open-data-mcp` (users: `uvx --from https://github.com/dzaffren/bnm-open-data-mcp/archive/refs/heads/main.zip bnm-open-data-mcp`) |
 | test    | `uv run pytest`                                              |
 | lint    | not set up                                                   |
 
@@ -33,6 +33,7 @@ It lets an LLM client read BNM statistics.
 | registry-listing | Shipped | Each release lists the server in the official MCP Registry as "BNM Open Data (unofficial)", and a check confirms it installs and answers. |
 | filter-rows | Shipped | `read_dataset` takes a date range and column filters, so the LLM reads only the rows a question needs. |
 | explain-dataset | Shipped | A new tool, `explain_dataset`, tells the LLM what each column of a dataset means, its unit and its codes, and how BNM compiles the data. |
+| local-install | Shipped | The README gives one command that installs the server from the GitHub zip of main, with only uv on the machine. |
 
 ## More
 

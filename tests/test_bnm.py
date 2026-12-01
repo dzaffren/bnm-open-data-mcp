@@ -103,7 +103,9 @@ async def test_slug_with_trailing_newline_is_rejected(monkeypatch):
 
 
 async def test_series_over_period():
-    result = await bnm.read_dataset("kijang_emas_daily", start_date="2026-11", filters={"weight": "one_oz"})
+    result = await bnm.read_dataset(
+        "kijang_emas_daily", start_date="2026-11", end_date="2026-11", filters={"weight": "one_oz"}
+    )
 
     assert result["matched_rows"] == 20
     assert result["returned_rows"] == 20
@@ -112,7 +114,7 @@ async def test_series_over_period():
     assert result["rows"][0][:2] == ["2026-11-02", "one_oz"]
     assert result["rows"][-1] == ["2026-11-30", "one_oz", 16116.0, 15489.0]
     assert {row[1] for row in result["rows"]} == {"one_oz"}
-    assert result["range"] == {"start": "2026-11-01", "end": None}
+    assert result["range"] == {"start": "2026-11-01", "end": "2026-11-30"}
     assert result["filters"] == {"weight": "one_oz"}
     assert result["note"] == "20 rows match the filters. Showing all 20."
 
@@ -185,7 +187,10 @@ async def test_filter_miss_on_many_values():
 
 async def test_filter_on_number():
     result = await bnm.read_dataset(
-        "kijang_emas_daily", start_date="2026-11", filters={"selling": [16116, "16798"], "weight": "ONE_OZ"}
+        "kijang_emas_daily",
+        start_date="2026-11",
+        end_date="2026-11",
+        filters={"selling": [16116, "16798"], "weight": "ONE_OZ"},
     )
 
     assert [row[:3] for row in result["rows"]] == [["2026-11-02", "one_oz", 16798.0], ["2026-11-30", "one_oz", 16116.0]]

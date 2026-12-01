@@ -1,28 +1,28 @@
 # BNM open data MCP
 
-**Project type:** API / service · **Status:** Shaped
+**Project type:** API / service · **Status:** Done
 
 ## Brief
 
-_Updated 2026-11-30 by /shape._
+_Updated 2026-11-30 by /shape continue._
 
 **Where we are**
 
-- The goal is locked, with 4 Done when points.
-- 5 slices. The first is the thinnest working version: read one dataset, installed with one command.
-- 7 open items. None are open: 6 are handed to later slices, and 1 is resolved.
+- The goal changed: MVP1 runs the server on your own machine. The release is a later idea, MVP2.
+- Points 1 and 2 are met. Point 3 is owed by a new slice, local-install.
+- 6 slices, 5 shipped. 10 open items, none open.
 
 **Your call**
 
 - Which slice do we spec first?
 
-**Next:** `/spec read-dataset`
+**Next:** `/spec local-install`
 
 ## Goal
 
-**Locked:** 2026-11-30, by the user after the read-back.
+**Locked:** 2026-11-30, by the user after the read-back. Changed from the first goal (O8).
 
-Anyone can ask an LLM about any data.bnm.gov.my dataset and get an answer that cites its source.
+Anyone can run the MCP on their own machine and ask an LLM about any data.bnm.gov.my dataset, with an answer that cites its source.
 
 Done when:
 
@@ -30,10 +30,8 @@ Done when:
    Met 2026-11-30 by find-dataset: test_every_dataset_reads lists the live catalogue and reads all 215 datasets with read_dataset, with 0 failures.
 2. **Cites the source.** Each tool result carries the dataset name, its data.bnm.gov.my URL and its latest data date.
    Met 2026-11-30 by read-dataset: test_stdio_read runs the built package and gets the dataset name, its data.bnm.gov.my URL, its latest data date and the source line.
-3. **One-line install.** A new user adds it to Claude Code with one command and no API key, and the first question works.
-   Owed by first-release. Not met at explain-dataset on 2026-11-30: nothing is on PyPI, because publishing is parked.
-4. **In the registry.** It is listed in the official MCP Registry and installs from there.
-   Owed by first-release. Not met at explain-dataset on 2026-11-30: the server is not in the MCP Registry, because publishing is parked.
+3. **One-line install from GitHub.** A new user adds it to Claude Code with one command from the GitHub repo and no API key, and the first question works.
+   Met 2026-12-01 by local-install: test_zip_install installs a zip of HEAD with uvx --from, lists the 3 tools and reads external_reserves_monthly with the source line.
 
 ## Problem
 
@@ -70,19 +68,23 @@ flowchart LR
     S1 -- package to list --> S3[3 registry-listing]
     S1 -- rows to filter --> S4[4 filter-rows]
     S1 -- datasets to explain --> S5[5 explain-dataset]
+    S1 -- package to install from GitHub --> S6[6 local-install]
 ```
 
 | # | Slice | Completes | What ships | Why this order |
 |---|-------|-----------|------------|----------------|
 | 1 | read-dataset | 2 | One tool reads a dataset by its slug and returns its latest rows with the name, URL and data date. The package installs with one command, and CI runs one e2e test. | This is the thinnest working version. It sets the stack, the package and CI for each later slice. |
-| 2 | find-dataset | 1, 3 | One tool searches the catalogue by keyword, so a plain question finds the right slug. | Without it, the user must know a slug. With it, any dataset is reachable from a plain question. |
-| 3 | registry-listing | 4 | The package is published to the official MCP Registry. | People can find it while the new portal is still news. It needs only slice 1. |
+| 2 | find-dataset | 1 | One tool searches the catalogue by keyword, so a plain question finds the right slug. | Without it, the user must know a slug. With it, any dataset is reachable from a plain question. |
+| 3 | registry-listing | none | The package is published to the official MCP Registry. | People can find it while the new portal is still news. It needs only slice 1. |
 | 4 | filter-rows | none | The read tool takes a date range, so a long daily series returns only the rows asked for. | It makes answers better on big datasets. Slices 1 to 3 work without it. |
 | 5 | explain-dataset | none | One tool returns the variables, units and methodology of a dataset, so the LLM reads numbers correctly. | It improves answers, but no Done when point needs it. |
+| 6 | local-install | 3 | The README gives one command that installs the server from the GitHub repo, and a test proves that the command installs and answers. | The README install line uses PyPI, where nothing is published, so a new user cannot install it today. It needs only slice 1. |
 
 ## Not doing
 
 - **A hosted remote URL.** A local package meets one-line install at $0. We revisit it if people ask for a URL (O4).
+- **A release to PyPI and the MCP Registry (MVP2).** The user works at BNM, and a public package could read as official. It becomes a later idea, `bnm-open-data-release`, once the conflict of interest is cleared (O8).
+- **Removing the release files.** `publish.yml`, `registry-publish.yml`, `listing-check.yml`, `server.json` and `scripts/check_versions.py` stay, turned off on GitHub. MVP2 uses them as they are (O10).
 - **A wrapper for the api.bnm.gov.my OpenAPI.** The BNM OpenAPI page says that it uses the same data as the catalogue. Existing MCPs already wrap it, and the goal names only the catalogue.
 
 ## Open items
@@ -96,6 +98,9 @@ flowchart LR
 | O5 | BNM terms of use and rate limits for data.bnm.gov.my are not read. robots.txt allows all paths. | question | shape | user | Handed to read-dataset | Read the terms and test for rate limits at /spec. 2026-11-30 |
 | O6 | Can a program read the Variables and Methodology tabs of a dataset page? | unproven | shape | user | Handed to explain-dataset | Settle at /spec explain-dataset. 2026-11-30 |
 | O7 | Which project type fits an MCP server? | question | shape | user | Resolved | API / service: each slice is a tool, proven by an e2e test against the real server. 2026-11-30 |
+| O8 | The goal changed. The old goal was "Anyone can ask an LLM about any data.bnm.gov.my dataset and get an answer that cites its source", with 4 points: Full catalogue, Cites the source, One-line install, and In the registry. | question | shape continue | user | Resolved | MVP1 is local only. Point 3 now installs from GitHub, and point 4 moves to a later idea for the release, MVP2. find-dataset no longer completes point 3, and registry-listing completes none. 2026-11-30 |
+| O9 | What does the install test run: the GitHub repo at main, or the branch under test? A test of main cannot see a change before its merge. | question | shape continue | user | Handed to local-install | Settle at /spec local-install. 2026-11-30 |
+| O10 | Keep the release files that are turned off, or remove them in MVP1? | question | shape continue | user | Resolved | Keep them, turned off. MVP2 uses them. 2026-11-30 |
 
 ## Glossary
 

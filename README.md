@@ -11,12 +11,12 @@ It lets an LLM client read BNM statistics.
 
 ## Install and run
 
-| Task    | Command                                                     |
-| ------- | ----------------------------------------------------------- |
-| install | `uv sync`                                                   |
-| run     | `uv run bnm-open-data-mcp` (users: `uvx bnm-open-data-mcp`) |
-| test    | `uv run pytest`                                             |
-| lint    | not set up                                                  |
+| Task    | Command                                                                                                                                      |
+| ------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| install | `uv sync`                                                                                                                                    |
+| run     | `uv run bnm-open-data-mcp` (users: `uvx --from https://github.com/dzaffren/bnm-open-data-mcp/archive/refs/heads/main.zip bnm-open-data-mcp`) |
+| test    | `uv run pytest`                                                                                                                              |
+| lint    | not set up                                                                                                                                   |
 
 ## Features
 
@@ -25,6 +25,7 @@ It lets an LLM client read BNM statistics.
 - Each release lists the server in the official MCP Registry as "BNM Open Data (unofficial)", and a check confirms it installs and answers.
 - `read_dataset` takes a date range and column filters, so the LLM reads only the rows a question needs.
 - A new tool, `explain_dataset`, tells the LLM what each column of a dataset means, its unit and its codes, and how BNM compiles the data.
+- The README gives one command that installs the server from the GitHub zip of main, with only uv on the machine.
 
 ## Docs
 
@@ -38,10 +39,22 @@ It lets an LLM client read BNM statistics.
 ## Install
 
 ```sh
-claude mcp add bnm-open-data -- uvx bnm-open-data-mcp
+claude mcp add bnm-open-data -- uvx --from https://github.com/dzaffren/bnm-open-data-mcp/archive/refs/heads/main.zip bnm-open-data-mcp
 ```
 
-No API key is needed. The first start downloads about 50 MB, mostly `pyarrow`. On a slow line, install it ahead of time with `uv tool install bnm-open-data-mcp`.
+You need only uv: no API key and no git. The first start downloads about 50 MB, mostly `pyarrow`. On a slow line, install it ahead of time with `uv tool install https://github.com/dzaffren/bnm-open-data-mcp/archive/refs/heads/main.zip`.
+
+To get the newest code from main, run this once. It starts the server, so press Ctrl+C to stop it.
+
+```sh
+uvx --refresh --from https://github.com/dzaffren/bnm-open-data-mcp/archive/refs/heads/main.zip bnm-open-data-mcp
+```
+
+If you installed it ahead of time with `uv tool install`, `--refresh` keeps the installed copy. Run this instead:
+
+```sh
+uv tool install --reinstall https://github.com/dzaffren/bnm-open-data-mcp/archive/refs/heads/main.zip
+```
 
 ## Tools
 
