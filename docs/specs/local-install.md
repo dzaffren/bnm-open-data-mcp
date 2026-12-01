@@ -15,11 +15,11 @@ _Updated 2026-12-01 by /ship local-install._
 
 - Shipped: the README installs the server from the GitHub zip of main.
 - All 6 slices of bnm-open-data are shipped.
+- The 3 kijang_emas tests that read past November now end at 2026-11 (O7).
 
 **Your call**
 
 - The README adds a reinstall line (O6). Undo: `git revert 6729f8d`, then remove the `uv tool install` line.
-- The 2 stale kijang_emas tests stay red (O7). Undo: fix them on a `fix/` branch through `/debug`.
 
 **Next:** none in this shape. The release is the later idea `bnm-open-data-release`, through `/shape`, once the conflict of interest is cleared.
 
@@ -214,7 +214,7 @@ Recorded as D27, D28.
 | O4 | Does `uvx --from` take a local zip made with `git archive`? | unproven | spec p3 | user | Resolved | Yes. Checked on 2026-11-30: a zip of HEAD installed 30 packages and started. 2026-11-30 |
 | O5 | Does `uvx` get a newer main without `--refresh`? GitHub's zip gives an ETag and no Cache-Control, and the version stays 0.1.0. Not tested. | unproven | spec p3 | user | Accepted risk | Not tested. The README tells users to run the `uvx` command once with `--refresh` to get a newer main. That is correct whatever uv's cache does. 2026-11-30 |
 | O6 | Scenario 2 said only "And it says to run the uvx command once with --refresh to get a newer main". After `uv tool install`, `uvx --refresh` keeps the installed copy (checked on uv 0.12.0). | flag | review | user | Decided alone | Chose: the README adds `uv tool install --reinstall <zip URL>` for users who installed ahead of time, and scenario 2 checks it. Other: drop the ahead-of-time install line from the README. Undo: `git revert 6729f8d`, then remove the `uv tool install` line. 2026-12-01 |
-| O7 | `tests/test_bnm.py::test_series_over_period` and `tests/test_e2e.py::test_stdio_filtered_read` fail: they read kijang_emas_daily from 2026-11 with no end date, and BNM published a 2026-12-01 row, so 21 rows match, not 20. Neither test changed on this branch, and main fails the same way. | flag | review | user | Decided alone | Chose: leave both red on this branch. Other: give both tests an end date of 2026-11 here. Undo: fix them on a `fix/` branch through `/debug`, or ask for the fix on this branch. 2026-12-01 |
+| O7 | `tests/test_bnm.py::test_series_over_period` and `tests/test_e2e.py::test_stdio_filtered_read` fail: they read kijang_emas_daily from 2026-11 with no end date, and BNM published a 2026-12-01 row, so 21 rows match, not 20. Neither test changed on this branch, and main fails the same way. | flag | review | user | Resolved | The user chose to fix them here, at /ship: both tests, and test_filter_on_number, now end at 2026-11. `09552a4`. 2026-12-01 |
 
 _Never delete this section or its rows. See references/ledger.md._
 
